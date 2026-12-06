@@ -1,0 +1,14 @@
+<main class="ml-main">
+<div class="ml-heading"><div><h1>Причины отмен</h1><p id="coverage"></p></div><a class="btn" download="train.py" id="source">Скачать код обучения (.py)</a></div>
+<section class="card"><header><h2>Как часто модель верно определяла причину</h2><p id="period"></p></header>
+<div class="ml-stats"><div><small>Верных ответов</small><strong id="correct"></strong></div><div><small>Точность на всех записях проверки</small><strong id="accuracy"></strong></div><div><small>Верных среди подсказок, прошедших отбор</small><strong id="selected"></strong></div></div>
+<details><summary>Результаты по причинам и сравнение с простым прогнозом</summary><p id="comparison"></p><p id="classes"></p><p id="riskMetric"></p></details></section>
+<section class="card"><header><h2>Отмены по станциям</h2><p>Каждая строка — отмена на одной станции. Один поезд может встретиться несколько раз. Если в архиве нет причины, модель предлагает свою версию только при достаточной уверенности.</p></header>
+<div class="ml-filters">
+<label>Год<select id="year"></select></label><label>Месяц<select id="month"></select></label><label>Число<select id="day"></select></label>
+<label>Номер поезда<input id="train" type="search" inputmode="numeric" placeholder="Например, 1016"></label>
+<label>Откуда известна причина<select id="kind"><option value="">Все записи</option><option value="guess">Прогноз модели</option><option value="fact">Известная причина</option><option value="empty">Недостаточно данных</option><option value="auto">Автоматическая запись</option></select></label>
+<button class="btn" id="reset">Сбросить</button></div>
+<div class="ml-table" tabindex="0" role="region" aria-label="Таблица отмен, горизонтальная прокрутка"><table><thead><tr><th>Дата</th><th>Поезд</th><th>Станция</th><th>Отмена рейса</th><th>Причина</th><th>Откуда известна причина</th><th title="Модель оценивает риск отмены по расписанию. Уверенность в причине отмены рассчитывается отдельно.">Риск отмены рейса</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="ml-pages"><span role="status" id="count"></span><div><button class="btn" id="prev">Назад</button> <button class="btn" id="next">Вперёд</button></div></div></section>
+</main>

@@ -1,0 +1,10 @@
+{
+  "name": "punktualnost-frontend",
+  "private": true,
+  "description": "Иконки и шрифт для сборки фронта. Сама сборка — python3 build/gen4.py web ../dist",
+  "scripts": { "build": "python3 build/gen4.py web ../dist" },
+  "dependencies": {
+    "lucide-static": "1.72.0",
+    "@fontsource-variable/golos-text": "5.3.0"
+  }
+}
