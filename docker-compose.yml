@@ -18,18 +18,20 @@ services:
   api:
     build: ./backend
     restart: unless-stopped
-    environment: &backend-env
-      DATABASE_URL: postgresql://${POSTGRES_USER:-punkt}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-punkt}
-      IMPORT_TOKEN: ${IMPORT_TOKEN:-}
-      MAX_REJECTED_SHARE: ${MAX_REJECTED_SHARE:-0.05}
-      IMPORT_POLL_SECONDS: ${IMPORT_POLL_SECONDS:-60}
+    environment:
+      API_PASSWORD_HASH: ${API_PASSWORD_HASH:?выполните python3 backend/app/password.py}
+      <<: &backend-env
+        DATABASE_URL: postgresql://${POSTGRES_USER:-punkt}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-punkt}
+        IMPORT_TOKEN: ${IMPORT_TOKEN:-}
+        MAX_REJECTED_SHARE: ${MAX_REJECTED_SHARE:-0.05}
+        IMPORT_POLL_SECONDS: ${IMPORT_POLL_SECONDS:-60}
     volumes:
       - ./data:/data
     depends_on:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      test: ["CMD", "python", "-c", "import http.client as h; c=h.HTTPConnection('localhost',8000,timeout=5); c.request('GET','/api/auth'); assert c.getresponse().status==401"]
       interval: 15s
       retries: 10
 

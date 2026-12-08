@@ -18,8 +18,18 @@ def prelude(embed=True):
     api = os.environ.get('RAIL_FROM_API')
     if api:   # данные из работающего API: проверка, что база отдаёт то же самое
         import urllib.request, base64
-        D = json.loads(urllib.request.urlopen(api + '/meta').read().decode('utf-8'))
-        D['z'] = base64.b64encode(urllib.request.urlopen(api + '/pack.bin').read()).decode()
+        import getpass
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *args):
+                return None
+        client = urllib.request.build_opener(NoRedirect())
+        def read_resource(path):
+            password = getpass.getpass('Пароль API для ' + path + ': ')
+            request = urllib.request.Request(api.rstrip('/') + path, headers={'Authorization': 'Bearer ' + password})
+            with client.open(request) as response:
+                return response.read()
+        D = json.loads(read_resource('/meta'))
+        D['z'] = base64.b64encode(read_resource('/pack.bin')).decode()
     else:
         D = json.load(open(os.environ['PACK_JSON'], encoding='utf-8'))  # для сборки одного файла: RAIL_FROM_API=http://сервер/api или PACK_JSON
         D['causeShort'] = [G2.CAUSE_SHORT.get(c, c) for c in D['causes']]

@@ -1,23 +1,138 @@
 """HTTP API дашборда «Мониторинг пунктуальности»."""
+import base64
+import binascii
 import hmac
+import os
+import secrets
+import time
 import shutil
 import tempfile
 import threading
 from pathlib import Path
 
 from fastapi import FastAPI, File, Header, HTTPException, Request, Response, UploadFile
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+
+from .password import verify
+from starlette.concurrency import run_in_threadpool
+import asyncio
 
 from . import packer
 from .config import API_READ_ONLY, CORS_ORIGINS, IMPORT_TOKEN
 from .db import connect, data_version, ensure_schema
 from .importer import import_file
 
-app = FastAPI(title='Мониторинг пунктуальности', version='1.0', docs_url='/api/docs', openapi_url='/api/openapi.json')
+app = FastAPI(title='Мониторинг пунктуальности', version='1.0', docs_url=None, redoc_url=None, openapi_url='/api/openapi.json')
 app.add_middleware(GZipMiddleware, minimum_size=2000)
 if CORS_ORIGINS:
     app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=['GET', 'POST'], allow_headers=['*'])
+
+
+def _password_hash():
+    try:
+        salt, expected = map(bytes.fromhex, os.environ.get('API_PASSWORD_HASH', '').split(':'))
+        if len(salt) == 16 and len(expected) == 32:
+            return salt, expected
+    except ValueError:
+        pass
+    raise RuntimeError('Настройте пароль через python3 backend/app/password.py.')
+
+
+_password_salt, _expected_hash = _password_hash()
+_password_workers = asyncio.Semaphore(2)
+
+
+# Один worker в текущем развёртывании. Перезапуск отзывает все его сессии.
+_session_key = secrets.token_bytes(32)
+_session_seconds = 8 * 60 * 60
+_cookie_name = 'punkt_session'
+
+
+def _sign(ticket):
+    return hmac.digest(_session_key, ticket.encode('ascii'), 'sha256').hex()
+
+
+def _valid_session(token):
+    ticket, _, signature = token.rpartition('.')
+    expiry, _, nonce = ticket.partition('.')
+    return (len(expiry) == 10 and expiry.isascii() and expiry.isdigit()
+            and int(expiry) > time.time() and len(nonce) == 32 and nonce.isascii()
+            and signature.isascii() and hmac.compare_digest(_sign(ticket), signature))
+
+
+def _request_password(request, allow_basic):
+    scheme, _, value = request.headers.get('authorization', '').partition(' ')
+    if scheme.lower() == 'bearer':
+        return value
+    if allow_basic and scheme.lower() == 'basic' and len(value) == 32:
+        try:
+            user, _, password = base64.b64decode(value, validate=True).decode('ascii').partition(':')
+            if user == 'viewer':
+                return password
+        except (ValueError, binascii.Error):
+            pass
+    return ''
+
+
+@app.middleware('http')
+async def require_access(request: Request, call_next):
+    path = request.scope['path']
+    site = path.startswith('/site-api/')
+    login = path == '/site-api/session' and request.method == 'POST'
+    accepted = False
+    if site and not login:
+        accepted = _valid_session(request.cookies.get(_cookie_name, ''))
+        if accepted and request.method not in ('GET', 'HEAD', 'OPTIONS'):
+            accepted = request.headers.get('x-requested-with') == 'punkt-site'
+    else:
+        value = _request_password(request, allow_basic=not site)
+        if len(value) == 16:
+            async with _password_workers:
+                accepted = await run_in_threadpool(verify, value, _password_salt, _expected_hash)
+    if not accepted:
+        return Response(status_code=401, headers={'WWW-Authenticate': 'Bearer', 'Cache-Control': 'no-store'})
+    if login:
+        ticket = f'{int(time.time()) + _session_seconds}.{secrets.token_hex(16)}'
+        response = Response(status_code=204)
+        local_http = request.url.scheme == 'http' and request.url.hostname in ('localhost', '127.0.0.1', '::1')
+        response.set_cookie(_cookie_name, ticket + '.' + _sign(ticket), httponly=True,
+                            secure=not local_http, samesite='strict', path='/')
+    else:
+        if site:
+            # Те же обработчики данных, отдельная проверка доступа для сайта.
+            request.scope['site_session'] = True
+            request.scope['path'] = '/api/' + path[len('/site-api/'):]
+            request.scope['raw_path'] = request.scope['path'].encode()
+        response = await call_next(request)
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+@app.get('/api/docs', include_in_schema=False)
+def docs(request: Request):
+    web = request.scope.get('site_session', False)
+    prefix = '/site-api' if web else '/api'
+    page = get_swagger_ui_html(openapi_url=prefix + '/openapi.json', title=app.title).body.decode()
+    if web:
+        interceptor = """requestInterceptor: function(req) {
+            const url = new URL(req.url, location.href);
+            if (url.origin === location.origin && url.pathname.startsWith('/api/')) {
+                url.pathname = '/site-api/' + url.pathname.slice(5);
+                req.url = url.href;
+            }
+            if (url.origin === location.origin) req.headers['X-Requested-With'] = 'punkt-site';
+            return req;
+        },"""
+        page = page.replace('SwaggerUIBundle({', 'SwaggerUIBundle({' + interceptor)
+    return HTMLResponse(page)
+
+
+@app.get('/api/auth', include_in_schema=False)
+def authenticated():
+    return Response(status_code=204)
 
 
 @app.on_event('startup')

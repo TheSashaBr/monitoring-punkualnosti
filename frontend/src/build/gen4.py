@@ -894,7 +894,7 @@ def logic4(name, cls):
 BOOT = r"""
 // ---------- запуск: данные забираются с сервера, затем открывается дашборд
 (function () {
-  var API = (window.RAIL_API || '/api').replace(/\/$/, ''), root = document.getElementById('app'), tries = 0;
+  var API = (window.RAIL_API || '/site-api').replace(/\/$/, ''), root = document.getElementById('app'), tries = 0;
   function e(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function screen(h) { root.innerHTML = '<div class="boot" role="status" aria-live="polite">' + h + '</div>'; }
   function fail(msg) {
@@ -903,7 +903,11 @@ BOOT = r"""
   }
   function load() {
     screen('<span class="boot-spin" aria-hidden="true"></span><p class="boot-t">Загружаю данные…</p>');
-    Promise.all([fetch(API + '/meta', { cache: 'no-cache' }), fetch(API + '/pack.bin', { cache: 'no-cache' })]).then(function (rs) {
+    (async function () {
+      const meta = await protectedFetch(API + '/meta');
+      if (!meta.ok) return [meta];
+      return [meta, await protectedFetch(API + '/pack.bin')];
+    })().then(function (rs) {
       for (var i = 0; i < 2; i++) if (!rs[i].ok) throw new Error(rs[i].status === 404 ? 'В базе пока нет данных: загрузите CSV-файлы.' : 'Сервер ответил ошибкой ' + rs[i].status + '. Попробуйте позже.');
       return Promise.all([rs[0].json(), rs[1].arrayBuffer(), rs[1].headers.get('ETag')]);
     }).then(function (x) {
@@ -917,15 +921,18 @@ BOOT = r"""
       startApp(); watch(meta.version);
     }).catch(function (err) { fail(err && err.message && !/fetch/i.test(err.message) ? err.message : 'Сервер недоступен. Проверьте подключение и попробуйте ещё раз.'); });
   }
-  // раз в 5 минут: не появились ли новые данные
-  function watch(v) {
-    setInterval(function () {
-      fetch(API + '/health', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (h) {
-        if (!h || h.version === v || document.getElementById('upd')) return;
-        var b = document.createElement('button'); b.type = 'button'; b.id = 'upd'; b.className = 'upd'; b.textContent = 'Появились новые данные — обновить';
-        b.onclick = function () { location.reload(); }; document.body.appendChild(b);
-      }).catch(function () {});
-    }, 300000);
+  function watch(version) {
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = 'upd'; button.textContent = 'Проверить обновления';
+    button.onclick = async function () {
+      try {
+        const response = await protectedFetch(API + '/health');
+        if (!response.ok) throw new Error('Не удалось проверить обновления.');
+        if ((await response.json()).version === version) button.textContent = 'Данные актуальны · Проверить снова';
+        else { button.textContent = 'Данные обновились · Загрузить'; button.onclick = function () { location.reload(); }; }
+      } catch (error) { button.textContent = error.message + ' Повторить'; }
+    };
+    document.body.appendChild(button);
   }
   load();
 })();
@@ -990,9 +997,12 @@ def build_web(dist):
     open(os.path.join(dist, 'app.%s.css' % hc), 'w', encoding='utf-8').write(css)
     open(os.path.join(dist, 'app.%s.js' % hj), 'w', encoding='utf-8').write(js)
     html_ = (HEAD_HTML + LICENSES + '<link rel="stylesheet" href="app.%s.css">\n<script>try{var t=localStorage.getItem("rail-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>\n'
-             '</head>\n<body>\n<div id="app"></div>\n%s<script src="app.%s.js"></script>\n</body>\n</html>\n') % (hc, templates(), hj)
+             '</head>\n<body>\n<script src="/password.js"></script><div id="app"></div>\n%s<script src="app.%s.js"></script>\n</body>\n</html>\n') % (hc, templates(), hj)
     open(os.path.join(dist, 'index.html'), 'w', encoding='utf-8').write(html_)
     from ml_page import build as build_ml_page
+    import shutil
+    for name in ('login.html', 'password.js'):
+        shutil.copyfile(os.path.join(os.path.dirname(__file__), name), os.path.join(dist, name))
     build_ml_page(dist)
     print(dist, 'index.html', len(html_.encode()), 'app.css', len(css.encode()), 'app.js', len(js.encode()))
 

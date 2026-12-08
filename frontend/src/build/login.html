@@ -1,0 +1,18 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Вход · Мониторинг пунктуальности</title>
+<body><main><h1>Мониторинг пунктуальности</h1><p id="status">Введите пароль для открытия страницы.</p><button id="open">Открыть страницу</button></main><script src="/password.js"></script><script>
+async function openPage() {
+  const button = document.getElementById('open');
+  button.disabled = true;
+  try {
+    await signIn();
+    const check = await fetch('/site-api/auth', {credentials: 'same-origin', cache: 'no-store'});
+    if (!check.ok) throw new Error('Сессия недоступна. Проверьте HTTPS и разрешение cookie.');
+    location.replace(location.pathname === '/login.html' ? '/' : location.href);
+  } catch (error) {
+    document.getElementById('status').textContent = error.message;
+    button.disabled = false;
+  }
+}
+document.getElementById('open').onclick = openPage;
+openPage();
+</script></body></html>
