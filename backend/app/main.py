@@ -20,6 +20,7 @@ from .password import verify
 from starlette.concurrency import run_in_threadpool
 import asyncio
 
+from . import cancellations as cancellation_predictions
 from . import packer
 from .config import API_READ_ONLY, CORS_ORIGINS, IMPORT_TOKEN
 from .db import connect, data_version, ensure_schema
@@ -199,6 +200,11 @@ def pack(request: Request):
     except LookupError as e:
         raise HTTPException(404, str(e))
     return _cached(request, m['version'], blob, 'application/octet-stream')
+
+
+@app.get('/api/cancellations')
+def cancellations():
+    return cancellation_predictions.current()
 
 
 @app.get('/api/imports')

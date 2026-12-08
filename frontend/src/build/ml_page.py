@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 ASSETS = Path(__file__).resolve().parent / 'ml'
-TRAIN = ASSETS.parents[3] / 'backend/ml/train.py'
+BACKEND = ASSETS.parents[3] / 'backend'
 TAB = ('<a class="tab" style="text-decoration:none" href="cancellations.html">'
        '<span class="tt"><b>Отмены</b><small>Прогноз причин</small></span></a>')
 
@@ -27,11 +27,13 @@ def build(dist):
     header = re.sub(r'<button type="button" class="hbtn".*?</button>', '', header, flags=re.S)
     header = header.replace('onClick="{{ toggleTheme }}"', '').replace('{{ themeChecked }}', 'true')
     assert '{{' not in header and 'index.html#analyst' in header
-    data = (ASSETS / 'archive.json').read_text().replace('<', r'\u003c')
-    training = base64.b64encode(TRAIN.read_bytes()).decode()
+    features = (BACKEND / 'app/cancellation_model.py').read_text()
+    script = (BACKEND / 'ml/train_portable.py').read_text()
+    script = script.replace('from app.cancellation_model import calendar, cause_features', features)
+    training = base64.b64encode(script.encode()).decode()
     body = (ASSETS / 'body.html').read_text().replace('id="source"', 'id="source" href="data:text/plain;base64,' + training + '"')
-    page = (head + '</head><body>' + header + body + '<script type="application/json" id="ml-data">' +
-            data + '</script><script>' + (ASSETS / 'page.js').read_text() + '</script></body></html>')
+    page = (head + '</head><body>' + header + body + '<script src="/password.js"></script><script>' +
+            (ASSETS / 'page.js').read_text() + '</script></body></html>')
     (dist / 'cancellations.html').write_text(page)
     index.write_text(site)
 

@@ -1,11 +1,10 @@
 'use strict';
-const archive = JSON.parse(document.getElementById('ml-data').textContent);
+function renderArchive(archive) {
 const el = id => document.getElementById(id);
 const number = n => n.toLocaleString('ru-RU');
 const percent = n => n.toLocaleString('ru-RU', { style: 'percent', maximumFractionDigits: 1 });
 const dateText = iso => iso.split('-').reverse().join('.');
-const metrics = archive.validation;
-const test = metrics.periods[2];
+const metrics = archive.evaluation;
 const pageSize = 50;
 let page = 0, matches = [];
 function options(id, first, items) {
@@ -16,14 +15,14 @@ options('year', 'Все годы', years.map(y => [y, y]));
 const months = 'Январь Февраль Март Апрель Май Июнь Июль Август Сентябрь Октябрь Ноябрь Декабрь'.split(' ');
 options('month', 'Все месяцы', months.map((label, i) => [String(i+1).padStart(2,'0'), label]));
 options('day', 'Все числа', Array.from({length:31}, (_, i) => [String(i+1).padStart(2,'0'), i+1]));
-el('coverage').textContent = 'Архив ' + years.at(-1) + '–' + years[0] + ' · ' + number(archive.rows.length) + ' записей об отменах на станциях';
-el('period').textContent = 'Модель проверили на записях с ' + dateText(test.start) + ' по ' + dateText(test.end) + '. Эти записи не использовали для обучения. Ответы модели сравнили с причинами, указанными в архиве.';
-el('correct').textContent = number(Math.round(metrics.accuracy * test.rows)) + ' из ' + number(test.rows);
-el('accuracy').textContent = percent(metrics.accuracy);
-el('selected').textContent = metrics.correct + ' из ' + metrics.accepted + ' · ' + percent(metrics.correct / metrics.accepted);
-el('comparison').textContent = 'Если каждый раз выбирать причину «' + archive.causes[metrics.baseline_code].toLowerCase() + '», доля верных ответов составит ' + percent(metrics.baseline_accuracy) + ' верных ответов. Если в архиве причина пропущена, проверить подсказку по этим данным нельзя.';
-el('classes').textContent = Object.entries(metrics.accepted_by_class).map(([code, v]) => archive.causes[code] + ' — ' + v.correct + ' из ' + v.n).join('. ') + '.';
-el('riskMetric').textContent = 'Столбец «Риск отмены рейса» показывает оценку модели по расписанию. При проверке на более поздних датах модель получила ' + number(archive.risk.model.average_precision) + ' по метрике AP, а прогноз по истории номера поезда — ' + number(archive.risk.history.average_precision) + '. Чем выше AP, тем лучше прогноз выделяет рейсы с отменой.';
+el('coverage').textContent = archive.rows.length
+  ? 'Станционных записей по отменённым рейсам: ' + number(archive.rows.length) + ' · Подсказок для пропусков: ' + number(metrics.suggested)
+  : 'В загруженных данных пока нет полностью или частично отменённых рейсов.';
+el('correct').textContent = number(metrics.correct) + ' из ' + number(metrics.known);
+el('accuracy').textContent = metrics.known ? percent(metrics.correct / metrics.known) : 'Нет известных причин';
+el('selected').textContent = metrics.accepted
+  ? metrics.accepted_correct + ' из ' + metrics.accepted + ' · ' + percent(metrics.accepted_correct / metrics.accepted)
+  : 'Нет примеров для сравнения';
 const labels = {fact:'Известная причина', guess:'Прогноз модели', auto:'Автоматическая запись', empty:'Недостаточно данных'};
 function kind(r) { if (r[4] === '999') return 'auto'; if (r[4]) return 'fact'; return r[5] ? 'guess' : 'empty'; }
 function render() {
@@ -58,3 +57,17 @@ toggle.onclick = () => {
   document.documentElement.dataset.theme = theme; try { localStorage.setItem('rail-theme', theme); } catch {} syncTheme();
 };
 syncTheme(); filter();
+}
+
+async function loadArchive() {
+  const status = document.getElementById('coverage');
+  try {
+    const response = await protectedFetch('/site-api/cancellations');
+    if (!response.ok) throw new Error('Не удалось получить прогнозы.');
+    renderArchive(await response.json());
+    document.querySelectorAll('.ml-main section').forEach(section => { section.hidden = false; });
+  } catch (error) {
+    status.textContent = error.message;
+  }
+}
+loadArchive();
