@@ -1,18 +1,166 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Вход · Мониторинг пунктуальности</title>
-<body><main><h1>Мониторинг пунктуальности</h1><p id="status">Введите пароль для открытия страницы.</p><button id="open">Открыть страницу</button></main><script src="/password.js"></script><script>
-async function openPage() {
-  const button = document.getElementById('open');
-  button.disabled = true;
-  try {
-    await signIn();
-    const check = await fetch('/site-api/auth', {credentials: 'same-origin', cache: 'no-store'});
-    if (!check.ok) throw new Error('Сессия недоступна. Проверьте HTTPS и разрешение cookie.');
-    location.replace(location.pathname === '/login.html' ? '/' : location.href);
-  } catch (error) {
-    document.getElementById('status').textContent = error.message;
-    button.disabled = false;
-  }
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход · Мониторинг пунктуальности</title>
+  <!-- Golos Text (SIL OFL 1.1), Lucide (ISC) -->
+  <style>[[login-fonts]]</style>
+  <style id="login-style">
+.login{
+  color-scheme:dark;
+  --ground:#0b0c0e;
+  --bar:#101215;
+  --panel:#131518;
+  --ink:#f2f3f5;
+  --ink2:#c0c5ce;
+  --muted:#9da4ae;
+  --line:#282b30;
+  --ctl:#363a41;
+  --signal:#ffbf61;
+  --hover:#24272c;
+  --error:#ff907e;
+  --focus:#ffbf61;
+  --night:#14191f;
+  --dusk:#526070;
+  --cloud:#58606b;
+  --stars:#cbd2d8;
+  --moon:#ffd18b;
+  --far:#4d5865;
+  --mid:#3c4754;
+  --ridge:#7a8490;
+  --low:#303945;
+  --near:#232b35;
+  --wire:#13181e;
+  --coach:#89919a;
+  --rim:#bdc1c5;
+  --bridge:#11151a;
+  --rib:#303740;
+  --base:#1a2028;
+  --shade:var(--panel)
 }
-document.getElementById('open').onclick = openPage;
-openPage();
-</script></body></html>
+.login[data-theme=light]{
+  color-scheme:light;
+  --ground:#f5f5f4;
+  --bar:#fafaf9;
+  --panel:#fff;
+  --ink:#1b2530;
+  --ink2:#434b55;
+  --muted:#676e76;
+  --line:#dededc;
+  --ctl:#c7cacf;
+  --signal:#995500;
+  --hover:#e6e7ea;
+  --error:#ac2b1d;
+  --focus:#a25706;
+  --night:#b6cadd;
+  --dusk:#fff4de;
+  --stars:transparent;
+  --cloud:#f5f2ea;
+  --moon:#fff3ce;
+  --far:#b3bfc9;
+  --mid:#95a6b6;
+  --ridge:#f4f4f1;
+  --low:#758b9d;
+  --near:#516679;
+  --wire:#394453;
+  --coach:#d9dadc;
+  --rim:#fff;
+  --bridge:#36434e;
+  --rib:#697482;
+  --base:#3d5059;
+  --shade:#293640
+}
+*{box-sizing:border-box}
+.login{margin:0;color:var(--ink);font:400 15px/1.45 'Golos Text',sans-serif;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;background:var(--ground)}
+header,.brand,.switch,.box,.submit,.eye,.error,.actions{display:flex;align-items:center}
+header{height:72px;background:var(--bar);justify-content:space-between;border-bottom:1px solid var(--line);padding:0 max(4vw,calc((100vw - 1440px)/2))}
+.brand{gap:10px;font-weight:600;letter-spacing:-.025em;font-size:17px}
+svg.ic{stroke-width:1.8!important}
+.brand svg{color:var(--signal);width:26px!important;height:26px!important}
+button{color:inherit;cursor:pointer;background:none;font:inherit;border:0;padding:0;transition:background .16s ease,color .16s ease,opacity .16s ease}
+button:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.switch{border:1px solid var(--line);background:var(--panel);padding:3px;height:40px;border-radius:9px;color:var(--muted);gap:6px}
+.switch span{display:grid;place-items:center;width:32px;height:32px;border-radius:6px}
+.switch svg{width:17px;height:17px}
+.switch[aria-checked=true] span:first-child,.switch[aria-checked=false] span:last-child{background:var(--ctl);color:var(--ink)}
+main{flex:1;grid-template-columns:minmax(0,1fr);display:grid;place-items:center;padding:40px 20px 88px}
+.window{width:min(100%,464px);background:var(--panel);border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:0 12px 48px #00000014}
+svg.rail{display:block;width:100%;height:auto;overflow:hidden}
+.form{margin:0;padding:28px 36px 36px}
+h1{font-size:30px;font-weight:600;line-height:36px;margin:0 0 28px;letter-spacing:-.04em}
+.caption{display:block;font-size:14px;font-weight:500;line-height:20px;margin:0 0 8px;color:var(--ink2)}
+.box{padding:0 4px 0 14px;min-height:50px;gap:12px;border:1px solid var(--ctl);border-radius:9px;background:var(--bar);color:var(--muted);transition:border-color .15s ease}
+.box:hover{border-color:var(--muted)}
+.box:focus-within{border-color:var(--focus)}
+.box input{height:48px;outline:none;border:none;background:none;min-width:0;flex:1;padding:0;color:var(--ink);font:inherit;font-size:16px}
+.box input::placeholder{font-size:15px;letter-spacing:normal;color:var(--muted);opacity:1}
+.box input[type=password]{letter-spacing:2px}
+.eye:disabled{opacity:.6;cursor:default}
+.eye{height:40px;width:40px;border-radius:6px;justify-content:center;flex:none}
+.eye:hover{background:var(--hover);color:var(--ink)}
+.eye svg{width:20px;height:20px}
+.eye[aria-pressed=false] svg:last-child,.eye[aria-pressed=true] svg:first-child{display:none}
+.error{gap:8px;font-size:13px;color:var(--error);margin:10px 0 0;line-height:18px}
+.error svg{width:16px;height:16px}
+.invalid .box{border-color:var(--error)}
+.submit{background:var(--ink);color:var(--ground);border-radius:9px;font-weight:500;font-size:15px;width:100%;height:48px;margin-top:24px;gap:10px;justify-content:center}
+.submit:hover{opacity:.9}
+.submit:active{opacity:.8}
+.submit:disabled{opacity:.75;cursor:progress}
+.submit svg:last-child{animation:wait .8s linear infinite}
+.submit:disabled svg:first-of-type,.submit:enabled svg:last-child,[hidden]{display:none!important}
+@keyframes wait{to{transform:rotate(360deg)}}
+.actions{gap:12px}
+.cancel{color:var(--ink2);font-size:14px;padding:8px 0}
+.cancel:hover{color:var(--ink)}
+@media(max-width:540px){
+.actions{gap:8px}
+header{height:64px;padding:0 16px}
+.brand{font-size:15px;line-height:17px;max-width:164px;gap:8px}
+.brand svg{width:23px!important;height:23px!important}
+main{padding:32px 16px 96px}
+.form{padding:24px}
+h1{font-size:26px;line-height:32px;margin-bottom:24px}
+}
+@media(max-width:370px){.brand{font-size:13px;gap:4px;max-width:136px}.brand svg{display:none}.actions{gap:6px}.cancel{font-size:12px}.form{padding:20px}.box{gap:8px}.box input::placeholder{font-size:14px}}
+@media(max-height:700px){main{padding-block:16px 76px}.form{padding-block:20px} header{height:60px}h1{margin-bottom:20px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  </style>
+</head>
+<body style="margin:0">
+<div class="login" data-theme="dark">
+  <header>
+    <div class="brand">[[ic:train-front:26]]Мониторинг пунктуальности</div>
+    <div class="actions">
+      <button type="button" class="cancel" hidden>Отмена</button>
+      <button type="button" class="switch" aria-label="Тёмная тема" role="switch" aria-checked="true" title="Сменить тему">
+        <span>[[ic:moon:17]]</span><span>[[ic:sun:17]]</span>
+      </button>
+    </div>
+  </header>
+  <main>
+    <section class="window" aria-labelledby="heading">
+      [[login-train]]
+      <form class="form" method="post" autocomplete="off" novalidate>
+        <h1 id="heading">Вход в дашборд</h1>
+        <label class="caption" for="login-password">Пароль API</label>
+        <div class="box">
+          [[ic:lock:18]]
+          <input type="password" id="login-password" autocomplete="off" required minlength="16" maxlength="16"
+                 placeholder="Введите пароль" aria-describedby="login-message" autocapitalize="off" spellcheck="false">
+          <button type="button" class="eye" aria-label="Показать пароль" aria-pressed="false">
+            [[ic:eye:20]][[ic:eye-off:20]]
+          </button>
+        </div>
+        <div class="error" role="alert" id="login-message" hidden>[[ic:circle-alert:16]]<span></span></div>
+        <button type="submit" class="submit">
+          <span>Войти</span>[[ic:arrow-right:18]][[ic:loader-circle:18]]
+        </button>
+      </form>
+    </section>
+  </main>
+</div>
+<script src="/password.js"></script>
+</body>
+</html>

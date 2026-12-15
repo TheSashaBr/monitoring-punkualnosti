@@ -1001,8 +1001,14 @@ def build_web(dist):
     open(os.path.join(dist, 'index.html'), 'w', encoding='utf-8').write(html_)
     from ml_page import build as build_ml_page
     import shutil
-    for name in ('login.html', 'password.js'):
-        shutil.copyfile(os.path.join(os.path.dirname(__file__), name), os.path.join(dist, name))
+    from pathlib import Path
+    # До входа доступны только login.html и password.js. Стили и графика встроены.
+    source = Path(__file__).parent
+    login = icons((source / 'login.html').read_text(encoding='utf-8'))
+    login = login.replace('[[login-fonts]]', G3.font_css())
+    login = login.replace('[[login-train]]', (source / 'login-train.svg').read_text(encoding='utf-8'))
+    (Path(dist) / 'login.html').write_text(login, encoding='utf-8')
+    shutil.copyfile(source / 'password.js', Path(dist) / 'password.js')
     build_ml_page(dist)
     print(dist, 'index.html', len(html_.encode()), 'app.css', len(css.encode()), 'app.js', len(js.encode()))
 
