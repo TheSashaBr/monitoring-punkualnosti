@@ -1,0 +1,98 @@
+<sc-if value="{{ open }}"><button type="button" class="backdrop" aria-label="Закрыть список" onClick="{{ close }}"></button></sc-if>
+<div class="controls plan-controls" role="group" aria-label="Параметры расписания">
+  <sc-if value="{{ archive }}"><label class="btn plan-date"><input type="date" id="plan-date" aria-label="Дата отправления" min="{{ min }}" max="{{ max }}" value="{{ date }}"></label></sc-if>
+  <sc-if value="{{ custom }}"><button type="button" class="btn" onClick="{{ edit }}">[[ic:calendar:16]]{{ dateText }}</button></sc-if>
+  <div class="ddwrap"><button type="button" class="btn" aria-expanded="{{ stationExp }}" onClick="{{ toggleStations }}"><span class="k">Станция</span><span class="v">{{ label }}</span>[[ic:chevron-down:14]]</button>
+    <sc-if value="{{ stationOpen }}"><div class="pop plan-stations">
+      <div class="search"><input type="text" value="{{ search }}" onChange="{{ onSearch }}" autoFocus="{{ true }}" aria-label="Поиск станции" placeholder="Название станции"></div>
+      <sc-for list="{{ stations }}" as="st"><button type="button" class="opt" onClick="{{ st.pick }}">{{ st.name }}<span class="h">{{ st.road }}</span></button></sc-for>
+      <sc-if value="{{ noStations }}"><p class="more">Станций с записями не найдено</p></sc-if>
+    </div></sc-if>
+  </div>
+  <sc-for list="{{ settings }}" as="item"><div class="ddwrap">
+    <button type="button" class="btn" aria-expanded="{{ item.expanded }}" onClick="{{ item.toggle }}"><span class="k">{{ item.name }}</span><span class="v">{{ item.value }}</span>[[ic:chevron-down:14]]</button>
+    <sc-if value="{{ item.open }}"><div class="pop"><sc-for list="{{ item.items }}" as="o"><button type="button" class="opt" onClick="{{ o.pick }}">{{ o.name }}</button></sc-for></div></sc-if>
+  </div></sc-for>
+  <div class="more-switch">
+    <sc-if value="{{ archive }}"><button type="button" class="more-btn" onClick="{{ edit }}">[[ic:plus:17]]Свой план</button></sc-if>
+    <sc-if value="{{ custom }}"><button type="button" class="btn" onClick="{{ back }}">К архиву</button><button type="button" class="more-btn" onClick="{{ edit }}">Изменить план</button></sc-if>
+  </div>
+</div>
+<main class="plan-view">
+  <sc-if value="{{ previousStation }}"><p role="status">На станции «{{ previousStation }}» за {{ dateText }} нет записей. Выбрана станция «{{ label }}».</p></sc-if>
+  <section class="card day-overview" aria-label="Итоги расчёта" aria-live="polite">
+    <div class="day-metrics">
+      <div class="day-metric"><h2>Поезда на станции</h2><div class="reading"><strong>{{ count }}</strong></div><p>{{ label }} · <sc-if value="{{ archive }}">архив</sc-if><sc-if value="{{ custom }}">свой план</sc-if></p></div>
+      <div class="day-metric"><h2>Отменено</h2><div class="reading"><strong>{{ cancelled }}</strong></div><p>Осталось в плане · {{ running }}</p></div>
+      <div class="day-metric"><h2>Сдвиги по времени</h2><div class="reading"><strong>{{ changed }}</strong></div><p>Из {{ running }} в плане</p></div>
+      <div class="day-metric plan-result"><h2>Дефицит интервалов</h2><div class="reading"><strong>{{ before }} → {{ after }} <small>мин</small></strong></div><p>Коротких интервалов осталось · {{ short }}</p></div>
+    </div>
+  </section>
+  <sc-if value="{{ focus }}">
+    <section class="card graphs plan-chart" tabindex="-1" aria-label="Сравнение интервалов">
+      <div class="plot-top"><h2>Интервал между № {{ focus.prev }} и № {{ focus.train }}</h2>
+        <sc-if value="{{ focus.many }}"><div class="pager">{{ focus.pos }} из {{ focus.total }}
+          <button type="button" class="btn icon sm" onClick="{{ focus.previous }}" aria-label="Предыдущий интервал">[[ic:chevron-left:16]]</button>
+          <button type="button" class="btn icon sm" onClick="{{ focus.next }}" aria-label="Следующий интервал">[[ic:chevron-right:16]]</button>
+        </div></sc-if>
+      </div>
+      <div class="plan-compare">
+        <div class="plan-bars">
+          <sc-for list="{{ focus.bars }}" as="bar"><span>{{ bar.label }}</span><div class="plan-track"><i class="{{ bar.cls }}" style="width:{{ bar.width }}"></i><b style="left:{{ focus.targetLeft }}"></b></div><strong>{{ bar.value }} мин</strong></sc-for>
+        </div>
+        <div class="plan-decision" aria-live="polite"><strong>{{ focus.decision }}</strong>
+          <p>{{ focus.note }} {{ focus.freed }}</p>
+          <sc-if value="{{ focus.short }}"><p class="plan-warning">До цели не хватает {{ focus.shortage }} мин.</p></sc-if>
+        </div>
+      </div>
+      <div class="graph-caption"><span class="plan-target">Цель · {{ focus.target }} мин</span><span>{{ focus.reason }}</span></div>
+    </section>
+  </sc-if>
+  <sc-if value="{{ noPairs }}"><section class="card"><p>{{ summary }}</p></section></sc-if>
+  <sc-if value="{{ hasRows }}">
+    <section class="card plan-table">
+      <header class="split">
+        <div><h2>Предлагаемое расписание</h2><p>Выберите интервал для разбора. Отмены меняются только в сценарии.</p></div>
+        <div class="plan-tools">
+          <div class="seg" role="group" aria-label="Какие поезда показывать"><sc-for list="{{ filters }}" as="f"><button type="button" aria-pressed="{{ f.active }}" onClick="{{ f.pick }}">{{ f.label }}</button></sc-for></div>
+          <button type="button" class="btn" onClick="{{ exportCsv }}" title="Скачать весь сценарий в CSV" aria-label="Скачать весь сценарий в CSV">[[ic:download:16]]CSV</button>
+        </div>
+      </header>
+      <sc-if value="{{ modified }}"><button type="button" class="link plan-reset" onClick="{{ reset }}">[[ic:rotate-ccw:15]]Сбросить изменения отмен</button></sc-if>
+      <div class="plan-list" role="table" aria-label="Расписание поездов">
+        <div class="plan-line plan-head" role="row"><span role="columnheader">Поезд</span><span role="columnheader">Статус</span><span role="columnheader">План</span><span role="columnheader">Предложение</span><span role="columnheader">Сдвиг</span><span role="columnheader">Интервал до → после</span><span role="columnheader">Сценарий</span></div>
+        <sc-for list="{{ rows }}" as="r">
+          <div class="plan-line {{ r.cls }}" role="row">
+            <div role="cell"><b>№ {{ r.train }}</b><small>{{ r.kindText }}</small></div>
+            <span role="cell">{{ r.status }}</span><span role="cell"><small>План</small>{{ r.planText }}</span>
+            <strong role="cell"><small>Предложение</small>{{ r.proposed }}</strong>
+            <span role="cell"><small>Сдвиг</small>{{ r.shiftText }}</span>
+            <span role="cell"><small>Интервал</small><sc-if value="{{ r.single }}">—</sc-if><sc-if value="{{ r.pair }}"><button type="button" class="plan-pair" aria-label="Интервал между № {{ r.prev }} и № {{ r.train }}" onClick="{{ r.inspect }}">{{ r.interval }}<sc-if value="{{ r.short }}"> · цель {{ r.target }}</sc-if></button></sc-if></span>
+            <div role="cell"><button type="button" class="link" aria-label="{{ r.actionLabel }}" onClick="{{ r.toggle }}">{{ r.action }}</button></div>
+          </div>
+        </sc-for>
+      </div>
+      <sc-if value="{{ empty }}"><p class="plan-empty">В этом сценарии таких поездов нет.</p></sc-if>
+    </section>
+  </sc-if>
+  <sc-if value="{{ missing }}"><p>Пропущено записей без планового времени · {{ missing }}</p></sc-if>
+  <div class="day-explain">[[ic:info:16]]<p>{{ caution }}</p></div>
+  <details class="plan-method"><summary>Как рассчитано расписание</summary>
+    <p>В архиве дата относится к отправлению поезда с начальной станции. Для промежуточных станций день прибытия может отличаться. В сценарии все события сопоставляются в пределах одних суток. Список станций содержит только записи выбранной даты.</p>
+    <p>Полная отмена освобождает время. При частичной отмене, замене автобусом или неизвестном статусе модель сохраняет исходное время. Если движение на станции точно отменено, нажмите «Отменить» в строке поезда.</p>
+    <p>К интервалу добавляем запас по опозданиям предыдущего поезда. В 80% наблюдений опоздание не превышало этот запас. Берём до 180 дней перед расчётной датой или последние 180 дней архива. Сравниваем только события одного типа на этой станции. Если по номеру поезда меньше 10 наблюдений, берём события в пределах двух часов от планового времени. Если их тоже меньше 10, запас равен нулю.</p>
+    <p>Дефицит — сумма минут, которых не хватает до целевых интервалов между соседними поездами после исключения отмен. Модель минимизирует дефицит, затем сумму сдвигов. Она сохраняет порядок поездов, не переносит их на более раннее время и не усугубляет нехватку интервала. Снижение дефицита не гарантирует такого же сокращения опозданий.</p>
+  </details>
+</main>
+<footer class="foot"><span>{{ dataLine }}</span></footer>
+<dialog id="plan-editor" aria-labelledby="editor-heading">
+  <form>
+    <header class="split"><h2 id="editor-heading">Свой план на день</h2><button class="btn icon sm" type="button" aria-label="Закрыть" onClick="{{ closeEditor }}">[[ic:x:16]]</button></header>
+    <div class="plan-fields"><label>Станция<select name="station" required></select></label><label>Дата<input type="date" name="date" min="{{ min }}" max="9999-12-31" required></label></div>
+    <label>Поезда<textarea name="lines" rows="6" placeholder="505;07:06;прибытие&#10;707;07:15;прибытие&#10;630;07:17;отправление;отмена" required></textarea></label>
+    <p>Вставьте строки без заголовка из Excel или разделите поля точкой с запятой. Укажите номер, время, «прибытие» или «отправление». Для отменённых добавьте четвёртое поле «отмена».</p>
+    <p>План останется в этой вкладке до перезагрузки страницы или возврата к архиву.</p>
+    <p role="alert"></p>
+    <button type="submit" class="more-btn">Рассчитать расписание [[ic:arrow-right:16]]</button>
+  </form>
+</dialog>

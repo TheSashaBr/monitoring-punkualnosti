@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Мониторинг пунктуальности</title>
 <!-- Иконки: Lucide (lucide.dev), лицензия ISC. Шрифт: Golos Text, SIL Open Font License 1.1. Распаковка данных: fflate, лицензия MIT. -->
-<link rel="stylesheet" href="app.3c5d7fa7a1.css">
+<link rel="stylesheet" href="app.84df81d76d.css">
 <script>try{var t=localStorage.getItem("rail-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
@@ -17,6 +17,7 @@
 <button type="button" class="tab {{ tabRoad.cls }}" aria-pressed="{{ tabRoad.cur }}" onClick="{{ tabRoad.pick }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15"></path><circle cx="18" cy="19" r="3"></circle><circle cx="6" cy="5" r="3"></circle></svg><span class="tt"><b>По дороге</b><small>Итоги по неделям</small></span></button>
 <button type="button" class="tab {{ tabAnalyst.cls }}" aria-pressed="{{ tabAnalyst.cur }}" onClick="{{ tabAnalyst.pick }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path></svg><span class="tt"><b>Сравнение</b><small>Два месяца</small></span></button>
 <a class="tab" style="text-decoration:none" href="cancellations.html"><span class="tt"><b>Отмены</b><small>Прогноз причин</small></span></a>
+<button type="button" class="tab {{ tabSchedule.cls }}" aria-pressed="{{ tabSchedule.cur }}" onClick="{{ tabSchedule.pick }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><path d="M16 14v2.2l1.6 1"></path><path d="M16 2v3"></path><path d="M21 7.338V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h2.338"></path><path d="M3 9h5.859"></path><path d="M8 2v3"></path><circle cx="16" cy="16" r="6"></circle></svg><span class="tt"><b>Расписание</b><small>План после отмен</small></span></button>
 </nav>
 <div class="hacts"><button type="button" class="hbtn" onClick="{{ openAsk }}" aria-label="Найти: запрос словами" title="Запрос словами — клавиша /"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:17px; height:17px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg><span>Найти</span></button><button type="button" class="hbtn" onClick="{{ openReport }}" aria-label="Отчёт по текущему экрану" title="Готовый отчёт по текущему экрану"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:17px; height:17px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg><span>Отчёт</span></button>
 <button type="button" class="theme" role="switch" aria-checked="{{ themeChecked }}" aria-label="Тёмная тема" title="Тёмная или светлая тема" onClick="{{ toggleTheme }}"><span class="thumb"></span><span class="ico moon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:17px; height:17px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"></path></svg></span><span class="ico sun"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:17px; height:17px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg></span></button></div>
@@ -674,6 +675,104 @@
 </section>
 <div class="day-explain"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg><div><span>{{ comparisonLabel }}</span><span>{{ explain }}</span></div><button type="button" class="link" onClick="{{ openMethod }}">Методика</button></div>
 </sc-if></main><footer class="foot"><span>{{ dataLine }}</span><button type="button" class="link" onClick="{{ openMethod }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:15px; height:15px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>Как считаются показатели</button></footer></template>
-<script src="app.69f97e7048.js"></script>
+<template id="tpl-schedule"><sc-if value="{{ open }}"><button type="button" class="backdrop" aria-label="Закрыть список" onClick="{{ close }}"></button></sc-if>
+<div class="controls plan-controls" role="group" aria-label="Параметры расписания">
+  <sc-if value="{{ archive }}"><label class="btn plan-date"><input type="date" id="plan-date" aria-label="Дата отправления" min="{{ min }}" max="{{ max }}" value="{{ date }}"></label></sc-if>
+  <sc-if value="{{ custom }}"><button type="button" class="btn" onClick="{{ edit }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><path d="M8 2v3"></path><path d="M16 2v3"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path></svg>{{ dateText }}</button></sc-if>
+  <div class="ddwrap"><button type="button" class="btn" aria-expanded="{{ stationExp }}" onClick="{{ toggleStations }}"><span class="k">Станция</span><span class="v">{{ label }}</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:14px; height:14px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><path d="m6 9 6 6 6-6"></path></svg></button>
+    <sc-if value="{{ stationOpen }}"><div class="pop plan-stations">
+      <div class="search"><input type="text" value="{{ search }}" onChange="{{ onSearch }}" autoFocus="{{ true }}" aria-label="Поиск станции" placeholder="Название станции"></div>
+      <sc-for list="{{ stations }}" as="st"><button type="button" class="opt" onClick="{{ st.pick }}">{{ st.name }}<span class="h">{{ st.road }}</span></button></sc-for>
+      <sc-if value="{{ noStations }}"><p class="more">Станций с записями не найдено</p></sc-if>
+    </div></sc-if>
+  </div>
+  <sc-for list="{{ settings }}" as="item"><div class="ddwrap">
+    <button type="button" class="btn" aria-expanded="{{ item.expanded }}" onClick="{{ item.toggle }}"><span class="k">{{ item.name }}</span><span class="v">{{ item.value }}</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:14px; height:14px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><path d="m6 9 6 6 6-6"></path></svg></button>
+    <sc-if value="{{ item.open }}"><div class="pop"><sc-for list="{{ item.items }}" as="o"><button type="button" class="opt" onClick="{{ o.pick }}">{{ o.name }}</button></sc-for></div></sc-if>
+  </div></sc-for>
+  <div class="more-switch">
+    <sc-if value="{{ archive }}"><button type="button" class="more-btn" onClick="{{ edit }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:17px; height:17px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Свой план</button></sc-if>
+    <sc-if value="{{ custom }}"><button type="button" class="btn" onClick="{{ back }}">К архиву</button><button type="button" class="more-btn" onClick="{{ edit }}">Изменить план</button></sc-if>
+  </div>
+</div>
+<main class="plan-view">
+  <sc-if value="{{ previousStation }}"><p role="status">На станции «{{ previousStation }}» за {{ dateText }} нет записей. Выбрана станция «{{ label }}».</p></sc-if>
+  <section class="card day-overview" aria-label="Итоги расчёта" aria-live="polite">
+    <div class="day-metrics">
+      <div class="day-metric"><h2>Поезда на станции</h2><div class="reading"><strong>{{ count }}</strong></div><p>{{ label }} · <sc-if value="{{ archive }}">архив</sc-if><sc-if value="{{ custom }}">свой план</sc-if></p></div>
+      <div class="day-metric"><h2>Отменено</h2><div class="reading"><strong>{{ cancelled }}</strong></div><p>Осталось в плане · {{ running }}</p></div>
+      <div class="day-metric"><h2>Сдвиги по времени</h2><div class="reading"><strong>{{ changed }}</strong></div><p>Из {{ running }} в плане</p></div>
+      <div class="day-metric plan-result"><h2>Дефицит интервалов</h2><div class="reading"><strong>{{ before }} → {{ after }} <small>мин</small></strong></div><p>Коротких интервалов осталось · {{ short }}</p></div>
+    </div>
+  </section>
+  <sc-if value="{{ focus }}">
+    <section class="card graphs plan-chart" tabindex="-1" aria-label="Сравнение интервалов">
+      <div class="plot-top"><h2>Интервал между № {{ focus.prev }} и № {{ focus.train }}</h2>
+        <sc-if value="{{ focus.many }}"><div class="pager">{{ focus.pos }} из {{ focus.total }}
+          <button type="button" class="btn icon sm" onClick="{{ focus.previous }}" aria-label="Предыдущий интервал"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><path d="m15 18-6-6 6-6"></path></svg></button>
+          <button type="button" class="btn icon sm" onClick="{{ focus.next }}" aria-label="Следующий интервал"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><path d="m9 18 6-6-6-6"></path></svg></button>
+        </div></sc-if>
+      </div>
+      <div class="plan-compare">
+        <div class="plan-bars">
+          <sc-for list="{{ focus.bars }}" as="bar"><span>{{ bar.label }}</span><div class="plan-track"><i class="{{ bar.cls }}" style="width:{{ bar.width }}"></i><b style="left:{{ focus.targetLeft }}"></b></div><strong>{{ bar.value }} мин</strong></sc-for>
+        </div>
+        <div class="plan-decision" aria-live="polite"><strong>{{ focus.decision }}</strong>
+          <p>{{ focus.note }} {{ focus.freed }}</p>
+          <sc-if value="{{ focus.short }}"><p class="plan-warning">До цели не хватает {{ focus.shortage }} мин.</p></sc-if>
+        </div>
+      </div>
+      <div class="graph-caption"><span class="plan-target">Цель · {{ focus.target }} мин</span><span>{{ focus.reason }}</span></div>
+    </section>
+  </sc-if>
+  <sc-if value="{{ noPairs }}"><section class="card"><p>{{ summary }}</p></section></sc-if>
+  <sc-if value="{{ hasRows }}">
+    <section class="card plan-table">
+      <header class="split">
+        <div><h2>Предлагаемое расписание</h2><p>Выберите интервал для разбора. Отмены меняются только в сценарии.</p></div>
+        <div class="plan-tools">
+          <div class="seg" role="group" aria-label="Какие поезда показывать"><sc-for list="{{ filters }}" as="f"><button type="button" aria-pressed="{{ f.active }}" onClick="{{ f.pick }}">{{ f.label }}</button></sc-for></div>
+          <button type="button" class="btn" onClick="{{ exportCsv }}" title="Скачать весь сценарий в CSV" aria-label="Скачать весь сценарий в CSV"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg>CSV</button>
+        </div>
+      </header>
+      <sc-if value="{{ modified }}"><button type="button" class="link plan-reset" onClick="{{ reset }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:15px; height:15px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>Сбросить изменения отмен</button></sc-if>
+      <div class="plan-list" role="table" aria-label="Расписание поездов">
+        <div class="plan-line plan-head" role="row"><span role="columnheader">Поезд</span><span role="columnheader">Статус</span><span role="columnheader">План</span><span role="columnheader">Предложение</span><span role="columnheader">Сдвиг</span><span role="columnheader">Интервал до → после</span><span role="columnheader">Сценарий</span></div>
+        <sc-for list="{{ rows }}" as="r">
+          <div class="plan-line {{ r.cls }}" role="row">
+            <div role="cell"><b>№ {{ r.train }}</b><small>{{ r.kindText }}</small></div>
+            <span role="cell">{{ r.status }}</span><span role="cell"><small>План</small>{{ r.planText }}</span>
+            <strong role="cell"><small>Предложение</small>{{ r.proposed }}</strong>
+            <span role="cell"><small>Сдвиг</small>{{ r.shiftText }}</span>
+            <span role="cell"><small>Интервал</small><sc-if value="{{ r.single }}">—</sc-if><sc-if value="{{ r.pair }}"><button type="button" class="plan-pair" aria-label="Интервал между № {{ r.prev }} и № {{ r.train }}" onClick="{{ r.inspect }}">{{ r.interval }}<sc-if value="{{ r.short }}"> · цель {{ r.target }}</sc-if></button></sc-if></span>
+            <div role="cell"><button type="button" class="link" aria-label="{{ r.actionLabel }}" onClick="{{ r.toggle }}">{{ r.action }}</button></div>
+          </div>
+        </sc-for>
+      </div>
+      <sc-if value="{{ empty }}"><p class="plan-empty">В этом сценарии таких поездов нет.</p></sc-if>
+    </section>
+  </sc-if>
+  <sc-if value="{{ missing }}"><p>Пропущено записей без планового времени · {{ missing }}</p></sc-if>
+  <div class="day-explain"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg><p>{{ caution }}</p></div>
+  <details class="plan-method"><summary>Как рассчитано расписание</summary>
+    <p>В архиве дата относится к отправлению поезда с начальной станции. Для промежуточных станций день прибытия может отличаться. В сценарии все события сопоставляются в пределах одних суток. Список станций содержит только записи выбранной даты.</p>
+    <p>Полная отмена освобождает время. При частичной отмене, замене автобусом или неизвестном статусе модель сохраняет исходное время. Если движение на станции точно отменено, нажмите «Отменить» в строке поезда.</p>
+    <p>К интервалу добавляем запас по опозданиям предыдущего поезда. В 80% наблюдений опоздание не превышало этот запас. Берём до 180 дней перед расчётной датой или последние 180 дней архива. Сравниваем только события одного типа на этой станции. Если по номеру поезда меньше 10 наблюдений, берём события в пределах двух часов от планового времени. Если их тоже меньше 10, запас равен нулю.</p>
+    <p>Дефицит — сумма минут, которых не хватает до целевых интервалов между соседними поездами после исключения отмен. Модель минимизирует дефицит, затем сумму сдвигов. Она сохраняет порядок поездов, не переносит их на более раннее время и не усугубляет нехватку интервала. Снижение дефицита не гарантирует такого же сокращения опозданий.</p>
+  </details>
+</main>
+<footer class="foot"><span>{{ dataLine }}</span></footer>
+<dialog id="plan-editor" aria-labelledby="editor-heading">
+  <form>
+    <header class="split"><h2 id="editor-heading">Свой план на день</h2><button class="btn icon sm" type="button" aria-label="Закрыть" onClick="{{ closeEditor }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></header>
+    <div class="plan-fields"><label>Станция<select name="station" required></select></label><label>Дата<input type="date" name="date" min="{{ min }}" max="9999-12-31" required></label></div>
+    <label>Поезда<textarea name="lines" rows="6" placeholder="505;07:06;прибытие&#10;707;07:15;прибытие&#10;630;07:17;отправление;отмена" required></textarea></label>
+    <p>Вставьте строки без заголовка из Excel или разделите поля точкой с запятой. Укажите номер, время, «прибытие» или «отправление». Для отменённых добавьте четвёртое поле «отмена».</p>
+    <p>План останется в этой вкладке до перезагрузки страницы или возврата к архиву.</p>
+    <p role="alert"></p>
+    <button type="submit" class="more-btn">Рассчитать расписание <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></button>
+  </form>
+</dialog></template>
+<script src="app.75ebb4cc6f.js"></script>
 </body>
 </html>

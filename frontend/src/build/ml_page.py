@@ -14,10 +14,11 @@ def build(dist, icons):
     index = dist / 'index.html'
     site = index.read_text()
     if TAB not in site:
-        site = site.replace('</nav>', TAB + '\n</nav>', 1)
+        marker = '<button type="button" class="tab {{ tabSchedule.cls }}"'
+        site = site.replace(marker, TAB + '\n' + marker, 1)
     head = site.split('</head>', 1)[0].replace('<title>Мониторинг пунктуальности', '<title>Причины отмен · Мониторинг пунктуальности')
     header = site.split('<template id="tpl-head">', 1)[1].split('</template>', 1)[0]
-    for key in ['Main', 'Road', 'Analyst']:
+    for key in ['Main', 'Road', 'Analyst', 'Schedule']:
         header = re.sub(r'<button [^>]*class="tab {{ tab' + key + r'\.cls }}"[^>]*>(.*?)</button>',
                         r'<a class="tab" href="index.html#' + key.lower() + r'">\1</a>', header, count=1, flags=re.S)
     header = header.replace(TAB, TAB.replace('class="tab"', 'class="tab on" aria-current="page"'))

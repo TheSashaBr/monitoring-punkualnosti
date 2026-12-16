@@ -29,6 +29,7 @@ HEAD = template('header')
 MAIN = template('main')
 ROAD = template('road')
 ANALYST = template('analyst')
+SCHEDULE = template('schedule')
 
 
 CSS = '''
@@ -427,7 +428,7 @@ html.printing .repbox *{color:#000 !important}
 }
 '''
 
-for sheet in ('day.css', 'road.css', 'compare.css', 'ml/style.css', 'dashboard.css'):
+for sheet in ('day.css', 'road.css', 'compare.css', 'ml/style.css', 'dashboard.css', 'schedule.css'):
     CSS += (SOURCE / sheet).read_text(encoding='utf-8')
 
 RUNTIME = G3.RUNTIME
@@ -441,7 +442,9 @@ def runtime():
         assert r.count(a) == 1, a[:60]
         r = r.replace(a, b)
     rep1("var LOGIC = { main: MainLogic, road: RoadLogic, analyst: AnalystLogic }",
-         "var LOGIC = { main: MainLogic2, road: RoadLogic2, analyst: AnalystLogic2 }, PROPS = { main: { pageSize: 5 }, road: {}, analyst: { pageSize: 5, defaultDim: 'cause' } }, view = 'simple', tipEl = null")
+         "var LOGIC = { main: MainLogic2, road: RoadLogic2, analyst: AnalystLogic2, schedule: ScheduleLogic }, PROPS = { main: { pageSize: 5 }, road: {}, analyst: { pageSize: 5, defaultDim: 'cause' } }, view = 'simple', tipEl = null")
+    rep1("analyst: document.getElementById('tpl-analyst').content", "analyst: document.getElementById('tpl-analyst').content, schedule: document.getElementById('tpl-schedule').content")
+    rep1("tabAnalyst: tabVals('analyst')", "tabAnalyst: tabVals('analyst'), tabSchedule: tabVals('schedule')")
     rep1("comps[t] = new LOGIC[t]({}, schedule)", "comps[t] = new LOGIC[t](PROPS[t], schedule)")
     rep1("return { cur: on ? 'true' : 'false', color:", "return { cls: on ? 'on' : '', cur: on ? 'true' : 'false', color:")
     a = r[r.index("themeLabel: theme === 'dark'"):r.index("var scope = [appv, vals]")]
@@ -590,13 +593,12 @@ BOOT_CSS = """
 
 def templates():
     tpls = {}
-    for key, t in (('head', HEAD), ('main', MAIN), ('road', ROAD), ('analyst', ANALYST)):
+    for key, t in (('head', HEAD), ('main', MAIN), ('road', ROAD), ('analyst', ANALYST), ('schedule', SCHEDULE)):
         t = icons(t)
         assert '[[' not in t, key
         b = Bal(); b.feed(t); assert not b.err and not b.st, (key, b.err[:5], b.st[:5])
         tpls[key] = t
-    return ('<template id="tpl-head">%s</template>\n<template id="tpl-main">%s</template>\n<template id="tpl-road">%s</template>\n<template id="tpl-analyst">%s</template>\n'
-            % (tpls['head'], tpls['main'], tpls['road'], tpls['analyst']))
+    return ''.join(f'<template id="tpl-{key}">{body}</template>\n' for key, body in tpls.items())
 
 
 def app_js(embed):
@@ -606,7 +608,7 @@ def app_js(embed):
         assert app.rstrip().endswith('})();')
         app = 'function startApp() {' + app[len('(function () {'):app.rstrip().rindex('})();')] + '}\n' + BOOT
     js = '\n'.join([r[:cut], RB.prelude(embed), logic4('logic_main.js', 'MainLogic'), logic4('logic_road.js', 'RoadLogic'), logic4('logic_analyst.js', 'AnalystLogic'),
-                    RB.rd('v2.js'), RB.rd('assist.js'), app])
+                    RB.rd('v2.js'), RB.rd('assist.js'), RB.rd('schedule_model.js'), RB.rd('schedule.js'), app])
     assert '</script' not in js.lower()
     return js
 

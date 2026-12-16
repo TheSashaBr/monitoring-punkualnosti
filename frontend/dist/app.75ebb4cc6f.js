@@ -2286,7 +2286,7 @@ var RailAssist = (function () {
     return { title: 'Сравнение: ' + v.aName + ' и ' + v.bName, sub: filtersLine(v.chipsS), sections: S };
   }
   function report(tab, v) {
-    var r = tab === 'road' ? reportRoad(v) : tab === 'analyst' ? reportAnalyst(v) : reportMain(v);
+    var r = tab === 'schedule' ? v.report : tab === 'road' ? reportRoad(v) : tab === 'analyst' ? reportAnalyst(v) : reportMain(v);
     r.sections.forEach(function (x) { x.p = (x.p || []).map(plain); x.li = (x.li || []).map(plain); });
     r.title = plain(r.title); r.sub = plain(r.sub);
     return r;
@@ -2307,6 +2307,335 @@ var RailAssist = (function () {
     analyst: ['сравни июль 2023 с июлем 2022', 'отмены в декабре 2019', 'Московская, июнь и май 2021'] };
   return { parse: parse, report: report, reportText: reportText, norm: norm, EXAMPLES: EXAMPLES };
 })();
+
+// Время в минутах от начала суток. Строка — одно событие на выбранной станции.
+const ScheduleModel = (() => {
+  function archive(db, day, station) {
+    const rows = [];
+    let missing = 0;
+    for (let i = db.start[day]; i < db.start[day + 1]; i++) {
+      if (db.st[i] !== station) continue;
+      if (db.plan[i] < 0) { missing++; continue; }
+      rows.push({ train: db.train[i], plan: db.plan[i], kind: db.kind[i], status: db.fc[i] });
+    }
+    return { rows, missing };
+  }
+
+  // Открываем недавний архивный пример с полной отменой около тесного интервала.
+  function example(db) {
+    let best = null, score = -1;
+    for (let day = db.last; day >= Math.max(0, db.last - 89); day--) {
+      const byStation = new Map();
+      for (let i = db.start[day]; i < db.start[day + 1]; i++) {
+        if (db.plan[i] < 0) continue;
+        if (!byStation.has(db.st[i])) byStation.set(db.st[i], []);
+        byStation.get(db.st[i]).push(i);
+      }
+      for (const [station, ids] of byStation) {
+        const cancelled = ids.filter(i => db.fc[i] === 1);
+        const running = ids.filter(i => db.fc[i] !== 1).sort((a,b) => db.plan[a] - db.plan[b]);
+        const close = running.filter((i,k) => k && !db.fc[i] && !db.fc[running[k-1]] &&
+          db.plan[i] - db.plan[running[k-1]] < 10);
+        if (ids.length >= 5 && close.some(i => cancelled.some(j => Math.abs(db.plan[i] - db.plan[j]) < 30)))
+          return { day, station };
+        const rank = (cancelled.length && running.length >= 2 ? 10 : 0) + Math.min(6, running.length);
+        if (rank > score) { best = { day, station }; score = rank; }
+      }
+    }
+    return best || { day: db.last, station: db.stSorted[0] };
+  }
+
+  function history(db, day, station) {
+    const samples = [[], []];
+    const end = Math.min(day, db.last + 1);
+    for (let i = db.start[Math.max(0, end - 180)]; i < db.start[end]; i++) {
+      if (db.st[i] !== station || db.fc[i] !== 0 || db.dl[i] === -32768 || db.plan[i] < 0) continue;
+      samples[db.kind[i]].push({ train: db.train[i], time: db.plan[i], delay: Math.max(0, db.dl[i]) });
+    }
+    return row => {
+      const pool = samples[row.kind];
+      let values = pool.filter(p => p.train === row.train);
+      let source = 'по этому поезду';
+      if (values.length < 10) {
+        values = pool.filter(p => {
+          const diff = Math.abs(p.time - row.plan);
+          return Math.min(diff, 1440 - diff) <= 120;
+        });
+        source = 'по станции в пределах двух часов от планового времени';
+      }
+      const n = values.length;
+      const buffer = n < 10 ? 0 : values.sort((a,b) => a.delay - b.delay)[Math.ceil(.8 * n) - 1].delay;
+      return { buffer, n, source };
+    };
+  }
+
+  // Динамическое программирование. Состояние — сдвиг последнего события.
+  // Сначала минимизируем суммарную нехватку интервалов, затем сумму сдвигов.
+  // Нельзя ухудшить уже короткий интервал или сделать новый короче цели.
+  function solve(input, gap, limit, estimate) {
+    const rows = input.map(r => ({ ...r, ...estimate(r), time: null, shift: 0 }))
+      .sort((a,b) => a.plan - b.plan);
+    const active = rows.filter(r => !r.cancelled);
+    const layers = [];
+    for (let i = 0; i < active.length; i++) {
+      const row = active[i], prev = active[i-1];
+      if (!prev) { layers.push([{ cost: 0, moved: 0 }]); continue; }
+      row.before = row.plan - prev.plan;
+      row.target = gap + prev.buffer;
+      row.prev = prev.train;
+      row.sample = prev.n;
+      row.sourceNote = prev.source;
+      const layer = [];
+      const max = row.fixed ? 0 : Math.min(limit, 1439 - row.plan);
+      for (let shift = 0; shift <= max; shift++) {
+        let best = null;
+        layers[i-1].forEach((state, last) => {
+          const space = row.before + shift - last;
+          if (!state || space < Math.min(row.target, row.before)) return;
+          const cost = state.cost + Math.max(0, row.target - space);
+          const moved = state.moved + shift;
+          if (!best || cost < best.cost || (cost === best.cost && moved < best.moved))
+            best = { cost, moved, last };
+        });
+        layer.push(best);
+      }
+      layers.push(layer);
+    }
+    let shift = 0;
+    const final = layers.at(-1) || [];
+    final.forEach((s,k) => {
+      if (s && (s.cost < final[shift].cost || (s.cost === final[shift].cost && s.moved < final[shift].moved))) shift = k;
+    });
+    let before = 0, after = 0;
+    for (let i = active.length - 1; i >= 0; i--) {
+      const row = active[i];
+      row.shift = shift;
+      row.time = row.plan + shift;
+      shift = layers[i][shift].last;
+      if (i) {
+        row.after = row.before + row.shift - shift;
+        before += Math.max(0, row.target - row.before);
+        after += Math.max(0, row.target - row.after);
+      }
+    }
+    return { rows, before, after, cancelled: rows.length - active.length,
+      changed: active.filter(r => r.shift).length, short: active.filter(r => r.after < r.target).length };
+  }
+
+  function parse(text) {
+    const seen = new Set(), rows = [];
+    const lines = text.trim().split(/\r?\n/);
+    if (!text.trim()) throw Error('Добавьте хотя бы один поезд.');
+    if (lines.length > 1000) throw Error('Можно добавить до 1 000 строк за один расчёт.');
+    lines.forEach((line, i) => {
+      if (!line.trim()) return;
+      const parts = line.trim().toLowerCase().split(/[;\t]/).map(s => s.trim());
+      const [number, time, type, status = ''] = parts;
+      if (!/^\d{1,8}$/.test(number) || !/^([01]?\d|2[0-3]):[0-5]\d$/.test(time) ||
+          !['прибытие','отправление'].includes(type) || !['','отмена'].includes(status) || parts.length > 4)
+        throw Error('Проверьте формат строки ' + (i + 1) + '.');
+      if (seen.has(+number)) throw Error('Поезд № ' + number + ' встречается дважды.');
+      seen.add(+number);
+      const [h,m] = time.split(':').map(Number);
+      rows.push({ train:+number, plan:h*60+m, kind:Number(type === 'отправление'), status:Number(!!status) });
+    });
+    return rows;
+  }
+  return { archive, example, history, solve, parse };
+})();
+
+class ScheduleLogic extends DCLogic {
+  constructor(props, onChange) {
+    super(props, onChange);
+    this.db = railDB();
+    this.state = { ...ScheduleModel.example(this.db), gap: 10, limit: 15, overrides: new Set(), filter: 'all' };
+  }
+
+  reset(patch) {
+    this.setState({ filter: 'all', overrides: new Set(), open: null, focus: null, previousStation:null, ...patch });
+  }
+
+  openStations() {
+    this.setState({ open: 'stations', stQuery: '' });
+  }
+
+  stations(day) {
+    const db = this.db, counts = new Map();
+    for (let i = db.start[day]; i < db.start[day+1]; i++) {
+      const id = db.st[i];
+      counts.set(id, (counts.get(id) || 0) + 1);
+    }
+    return [...counts.keys()].sort((a,b) => counts.get(b) - counts.get(a) || db.stName[a].localeCompare(db.stName[b]));
+  }
+
+  chooseDay(value) {
+    const db = this.db, day = Math.round((Date.parse(value) - db.dateOf(0).getTime()) / 86400000);
+    if (!Number.isInteger(day) || day < 0 || day > db.last) return;
+    const ids = this.stations(day);
+    const station = ids.includes(this.state.station) ? this.state.station : ids[0] ?? this.state.station;
+    this.reset({ day, station, previousStation:station !== this.state.station ? db.stName[this.state.station] : null });
+  }
+
+  edit() {
+    if (this.state.open) {
+      this.setState({open:null});
+      requestAnimationFrame(() => this.edit());
+      return;
+    }
+    const dialog = document.getElementById('plan-editor');
+    const form = dialog.querySelector('form');
+    const s = this.state;
+    const now = new Date();
+    const today = new Date(now.getTime() - now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+    form.elements.date.value = s.custom ? this.iso(s.day) : today;
+    form.elements.lines.value = s.custom?.text || '';
+    const station = form.elements.station;
+    station.replaceChildren(...this.db.stSorted.map(id => new Option(this.db.stName[id], id)));
+    station.value = s.station;
+    dialog.querySelector('[role=alert]').textContent = '';
+    form.onsubmit = e => {
+      e.preventDefault();
+      try {
+        const text = form.elements.lines.value, rows = ScheduleModel.parse(text);
+        const day = Math.round((Date.parse(form.elements.date.value) - this.db.dateOf(0).getTime()) / 86400000);
+        const archive = s.archive || { day:s.day, station:s.station, overrides:s.overrides };
+        dialog.close();
+        this.reset({ custom: { rows, text, missing:0 }, archive, day, station:+station.value });
+      } catch (error) {
+        dialog.querySelector('[role=alert]').textContent = error.message;
+      }
+    };
+    dialog.showModal();
+  }
+
+  iso(day) { return this.db.dateOf(day).toISOString().slice(0,10); }
+
+  calculate() {
+    const db = this.db, s = this.state;
+    const key = [s.day,s.station,s.gap,s.limit,s.custom,s.overrides];
+    if (this.cache && key.every((v,i) => this.cache.key[i] === v)) return this.cache.result;
+    const data = s.custom || ScheduleModel.archive(db, s.day, s.station);
+    const input = data.rows.map(r => {
+      const modified = s.overrides.has(r.train);
+      return { ...r, modified, cancelled: (r.status === 1) !== modified, fixed: r.status > 1 };
+    });
+    const result = ScheduleModel.solve(input, s.gap, s.limit, ScheduleModel.history(db, s.day, s.station));
+    result.missing = data.missing;
+    this.cache = { key, result };
+    return result;
+  }
+
+  renderVals() {
+    const s = this.state, db = this.db, result = this.calculate();
+    const time = t => t == null ? '—' : String(Math.floor(t/60)).padStart(2,'0') + ':' + String(t%60).padStart(2,'0');
+    const label = db.stName[s.station], date = db.fmt(s.day,true);
+    const toggle = train => {
+      const overrides = new Set(s.overrides);
+      if (overrides.has(train)) overrides.delete(train);
+      else overrides.add(train);
+      this.setState({ overrides, open:null, focus:null, filter:'all' });
+    };
+    const rows = result.rows.map(r => {
+      const status = ['По плану','Полная отмена','Частичная отмена','Замена автобусом','Статус неизвестен'][r.status];
+      const short = r.after < r.target;
+      const note = r.cancelled ? 'Время свободно в этом сценарии.' :
+        r.fixed ? 'Время зарезервировано до уточнения статуса на станции.' :
+        r.shift ? (r.after > r.before ? 'Увеличиваем интервал после № ' + r.prev + '.' :
+          'Сохраняем интервал после сдвига № ' + r.prev + '.') :
+        short ? 'Не хватает места для сдвига в заданных пределах.' : 'Сохраняем плановое время.';
+      return {
+        ...r, planText:time(r.plan), proposed:time(r.time), kindText:r.kind ? 'Отправление' : 'Прибытие',
+        status:r.modified ? (r.cancelled ? 'Отмена в сценарии' : 'Возвращён в план') : status,
+        cls:r.cancelled ? 'cancelled' : short ? 'short' : r.shift ? 'shifted' : '',
+        shiftText:r.shift ? '+' + r.shift + ' мин' : '—',
+        interval:r.before == null ? '—' : r.before + ' → ' + r.after + ' мин',
+        note, short, pair:r.before != null, single:r.before == null,
+        shortage:r.target-r.after,
+        inspect:() => {
+          this.setState({ focus:r.train });
+          requestAnimationFrame(() => {
+            const chart = document.querySelector('.plan-chart');
+            if (chart) { chart.focus({preventScroll:true}); chart.scrollIntoView({block:'center'}); }
+          });
+        },
+        action:r.cancelled ? 'Вернуть' : 'Отменить',
+        actionLabel:(r.cancelled ? 'Вернуть' : 'Отменить') + ' № ' + r.train + ' в сценарии',
+        toggle:() => toggle(r.train),
+      };
+    });
+    const pairs = rows.filter(r => r.pair);
+    const selected = pairs.find(r => r.train === s.focus) || pairs.find(r => r.shift) ||
+      pairs.find(r => r.short) || pairs.slice().sort((a,b) => a.before-b.before)[0];
+    const focus = selected && this.inspect(selected, pairs, rows);
+    const options = (field, values) => ({
+      value:s[field] + ' мин', expanded:String(s.open === field), open:s.open === field,
+      toggle:() => this.setState({open:s.open === field ? null : field}),
+      items:values.map(x => ({name:x + ' мин', pick:() => this.setState({ [field]:x, open:null, focus:null })})),
+    });
+    const filters = [['all','Все',rows],['shifted','Сдвиги',rows.filter(r => r.shift)],
+      ['cancelled','Отмены',rows.filter(r => r.cancelled)]];
+    const visible = filters.find(f => f[0] === s.filter)[2];
+    const query = (s.stQuery || '').toLowerCase().replaceAll('ё','е');
+    const ids = s.open === 'stations' ? (s.custom ? db.stSorted : this.stations(s.day)) : [];
+    const stations = ids.filter(id => db.stName[id].toLowerCase().replaceAll('ё','е').includes(query))
+      .map(id => ({ name:db.stName[id], road:db.roads[db.stRoad[id]], pick:() => this.reset({ station:id }) }));
+    const sub = [label,date,s.custom ? 'Свой план' : 'Архив', 'интервал ' + s.gap + ' мин', 'сдвиг до ' + s.limit + ' мин'].join(' · ');
+    const caution = 'Расчёт для одной станции. Данные о путях, маршрутах и пересадках не учитываются. Изменения требуют проверки диспетчером.';
+    const caption = 'Дефицит интервалов сократился с ' + result.before + ' до ' + result.after + ' мин.';
+    return {
+      ...result, previousStation:s.previousStation, date:this.iso(s.day), min:this.iso(0), max:this.iso(db.last), label, dateText:date,
+      archive:!s.custom, custom:!!s.custom, edit:() => this.edit(), closeEditor:() => document.getElementById('plan-editor').close(),
+      back:() => this.reset({ ...s.archive, custom:null, archive:null }),
+      stationOpen:s.open === 'stations', stationExp:String(s.open === 'stations'), stations, noStations:!stations.length,
+      search:s.stQuery || '', onSearch:e => this.setState({stQuery:e.target.value}),
+      toggleStations:() => s.open === 'stations' ? this.setState({open:null}) : this.openStations(),
+      open:!!s.open, close:() => this.setState({open:null}),
+      settings:[{name:'Интервал', ...options('gap',[3,5,7,10,12,15,20,30])},
+        {name:'Сдвиг до', ...options('limit',[0,5,10,15,20,30,45,60])}],
+      count:rows.length, running:rows.length-result.cancelled, focus, noPairs:!focus,
+      summary:!rows.length ? 'На эту дату нет записей с плановым временем. Выберите другую дату или добавьте свой план.' :
+        !pairs.length ? 'Для сравнения интервалов нужны хотя бы два поезда. Верните поезда в сценарий или выберите другую дату.' : '',
+      filters:filters.map(([id,name,list]) => ({label:name+' '+list.length, active:String(id===s.filter), pick:() => this.setState({filter:id})})),
+      rows:visible, hasRows:!!rows.length, empty:!visible.length, caution,
+      reset:() => this.reset({}), modified:s.overrides.size > 0,
+      exportCsv:() => this.download(rows,label,date),
+      report:{ title:'Предлагаемое расписание', sub, sections:[
+        {h:'Результат',p:[rows.length ? 'Отменено поездов — '+result.cancelled+'. Сдвигов — '+result.changed+'. '+
+          (result.before === result.after ? 'Дефицит интервалов — '+result.after+' мин.' : caption) : 'Нет записей.',caution]},
+        {h:'Поезда',li:rows.map(r => '№ '+r.train+' · '+r.kindText+' · '+r.planText+' → '+r.proposed+' · '+r.status+'. '+r.note)}
+      ]},
+    };
+  }
+
+  inspect(r, pairs, rows) {
+    const index = pairs.indexOf(r);
+    const step = delta => this.setState({focus:pairs[(index+delta+pairs.length)%pairs.length].train});
+    const scale = Math.max(r.target,r.after,r.before);
+    const bars = [['По плану',r.before,'base'],['Предложение',r.after,'suggested']].map(([label,value,cls]) =>
+      ({label,cls,value,width:100*value/scale+'%'}));
+    const freed = rows.filter(x => x.cancelled && x.plan >= r.plan && x.plan <= r.time && r.shift);
+    const decision = r.shift ? '№ '+r.train+' · '+r.planText+' → '+r.proposed :
+      '№ '+r.train+' · без сдвига';
+    const reason = r.sample < 10 ? 'Меньше 10 наблюдений. Используем только заданный интервал.' :
+      'Интервал '+this.state.gap+' мин и запас '+(r.target-this.state.gap)+' мин. Наблюдений '+r.sourceNote+' — '+r.sample+'.';
+    return { ...r, bars, decision, reason, targetLeft:100*r.target/scale+'%',
+      freed:freed.length ? 'Отмена № '+freed.map(x => x.train).join(', № ')+' освободила время для сдвига.' : '',
+      pos:index+1, total:pairs.length, many:pairs.length>1, previous:() => step(-1), next:() => step(1) };
+  }
+
+  download(rows, station, date) {
+    const columns = ['Дата','Станция','Поезд','Событие','Статус','План','Предложение','Сдвиг, мин','Интервал до, мин','После, мин','Цель, мин'];
+    const values = rows.map(r => [date, station, r.train, r.kindText, r.status, r.planText, r.proposed,
+      r.cancelled ? '' : r.shift, r.before, r.after, r.target]);
+    const cell = v => '"' + String(v ?? '').replace(/^([\s]*[=+@-])/, "'$1").replaceAll('"','""') + '"';
+    const csv = [columns,...values].map(line => line.map(cell).join(';')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
+    a.download = 'Расписание-' + date + '.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href),1000);
+  }
+}
 
 function startApp() {
   var VOID = { input: 1, br: 1, img: 1, hr: 1 };
@@ -2352,8 +2681,8 @@ function startApp() {
   }
 
   var root = document.getElementById('app'), html = document.documentElement;
-  var TPL = { head: document.getElementById('tpl-head').content, main: document.getElementById('tpl-main').content, road: document.getElementById('tpl-road').content, analyst: document.getElementById('tpl-analyst').content };
-  var LOGIC = { main: MainLogic2, road: RoadLogic2, analyst: AnalystLogic2 }, PROPS = { main: { pageSize: 5 }, road: {}, analyst: { pageSize: 5, defaultDim: 'cause' } }, view = 'simple', tipEl = null, comps = {}, handlers = [], pending = false, hadAf = false;
+  var TPL = { head: document.getElementById('tpl-head').content, main: document.getElementById('tpl-main').content, road: document.getElementById('tpl-road').content, analyst: document.getElementById('tpl-analyst').content, schedule: document.getElementById('tpl-schedule').content };
+  var LOGIC = { main: MainLogic2, road: RoadLogic2, analyst: AnalystLogic2, schedule: ScheduleLogic }, PROPS = { main: { pageSize: 5 }, road: {}, analyst: { pageSize: 5, defaultDim: 'cause' } }, view = 'simple', tipEl = null, comps = {}, handlers = [], pending = false, hadAf = false;
   var store = { get: function (k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} } };
   var tab = (location.hash || '').replace('#', ''); if (!Object.hasOwn(LOGIC, tab)) tab = 'main';
   var theme = store.get('rail-theme') === 'light' ? 'light' : 'dark';
@@ -2372,7 +2701,7 @@ function startApp() {
   }
   function draw() {
     var vals = comp(tab).renderVals();
-    var appv = { tabMain: tabVals('main'), tabRoad: tabVals('road'), tabAnalyst: tabVals('analyst'), isDark: theme === 'dark', isLight: theme !== 'dark',
+    var appv = { tabMain: tabVals('main'), tabRoad: tabVals('road'), tabAnalyst: tabVals('analyst'), tabSchedule: tabVals('schedule'), isDark: theme === 'dark', isLight: theme !== 'dark',
       themeChecked: theme === 'dark' ? 'true' : 'false',
       toggleTheme: function () { theme = theme === 'dark' ? 'light' : 'dark'; html.setAttribute('data-theme', theme); store.set('rail-theme', theme); var sw = root.querySelector('.theme'); if (sw) sw.setAttribute('aria-checked', theme === 'dark' ? 'true' : 'false'); },
       openAsk: function () { openAsk(); }, openReport: function () { openReport(); }, openMethod: function () { openMethod(); }, dataLine: dataLine(),
@@ -2434,6 +2763,10 @@ function startApp() {
     closeAsk(true); draw(); window.scrollTo(0, 0);
   }
   function openAsk() {
+    if (tab === 'schedule') {
+      if (!document.querySelector('#plan-editor[open]')) comp(tab).openStations();
+      return;
+    }
     lastFocus = document.activeElement;
     if (!askEl) {
       askEl = document.createElement('div'); askEl.className = 'modal ask';
@@ -2938,6 +3271,7 @@ function mountGraph(tab, v) {
 }
 
 function designValues(tab, view, c, v) {
+  if (tab === 'schedule') return;
   const db = c.db(),
     s = c.state,
     R = v.raw,
@@ -3134,6 +3468,17 @@ function designValues(tab, view, c, v) {
 function mountDashboard(tab, view, values) {
   root.dataset.tab = tab;
   root.dataset.view = view;
+  if (tab === 'schedule') {
+    const search = root.querySelector('.hacts .hbtn');
+    search.title = 'Найти станцию — клавиша /';
+    search.setAttribute('aria-label', 'Найти станцию');
+    const date = root.querySelector('#plan-date');
+    if (date) date.onchange = () => {
+      if (date.validity.valid && date.value) comp(tab).chooseDay(date.value);
+      else date.value = values.date;
+    };
+    return;
+  }
   root.querySelectorAll('.day-metrics .reading span').forEach((span, i) => {
     const sign = span.textContent.trim()[0];
     if (!['+', '−', '-'].includes(sign) || (tab === 'analyst' && i === 2)) return;

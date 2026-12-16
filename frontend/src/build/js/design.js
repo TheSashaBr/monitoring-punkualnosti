@@ -1,4 +1,5 @@
 function designValues(tab, view, c, v) {
+  if (tab === 'schedule') return;
   const db = c.db(),
     s = c.state,
     R = v.raw,
@@ -195,6 +196,17 @@ function designValues(tab, view, c, v) {
 function mountDashboard(tab, view, values) {
   root.dataset.tab = tab;
   root.dataset.view = view;
+  if (tab === 'schedule') {
+    const search = root.querySelector('.hacts .hbtn');
+    search.title = 'Найти станцию — клавиша /';
+    search.setAttribute('aria-label', 'Найти станцию');
+    const date = root.querySelector('#plan-date');
+    if (date) date.onchange = () => {
+      if (date.validity.valid && date.value) comp(tab).chooseDay(date.value);
+      else date.value = values.date;
+    };
+    return;
+  }
   root.querySelectorAll('.day-metrics .reading span').forEach((span, i) => {
     const sign = span.textContent.trim()[0];
     if (!['+', '−', '-'].includes(sign) || (tab === 'analyst' && i === 2)) return;

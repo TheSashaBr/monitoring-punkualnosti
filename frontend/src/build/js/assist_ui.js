@@ -32,6 +32,10 @@
     closeAsk(true); draw(); window.scrollTo(0, 0);
   }
   function openAsk() {
+    if (tab === 'schedule') {
+      if (!document.querySelector('#plan-editor[open]')) comp(tab).openStations();
+      return;
+    }
     lastFocus = document.activeElement;
     if (!askEl) {
       askEl = document.createElement('div'); askEl.className = 'modal ask';

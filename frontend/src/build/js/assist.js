@@ -339,7 +339,7 @@ var RailAssist = (function () {
     return { title: 'Сравнение: ' + v.aName + ' и ' + v.bName, sub: filtersLine(v.chipsS), sections: S };
   }
   function report(tab, v) {
-    var r = tab === 'road' ? reportRoad(v) : tab === 'analyst' ? reportAnalyst(v) : reportMain(v);
+    var r = tab === 'schedule' ? v.report : tab === 'road' ? reportRoad(v) : tab === 'analyst' ? reportAnalyst(v) : reportMain(v);
     r.sections.forEach(function (x) { x.p = (x.p || []).map(plain); x.li = (x.li || []).map(plain); });
     r.title = plain(r.title); r.sub = plain(r.sub);
     return r;
