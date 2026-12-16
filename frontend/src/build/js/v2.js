@@ -38,25 +38,40 @@ class MainLogic2 extends MainLogic {
       const late = a0.crit + a0.minor;
       sub = 'За день в журнале ' + U.ints(a0.n) + ' ' + U.nom(a0.n, 'запись', 'записи', 'записей') + ' по станциям. Один поезд может встречаться несколько раз. Отмен: ' + a0.canc + '. Опозданий по времени: ' + late + (late ? ', из них сильных (больше ' + R.hi + ' минут): ' + a0.crit + '.' : '.');
     }
+    const n = a0.crit + a0.minor, prev = L(R.a1);
+    const records = U.nom(a0.n, 'записи', 'записей', 'записей');
+    v.overlapNote = !a0.n ? 'По выбранным условиям нет записей' : v.overlap
+      ? 'В «Вовремя» также входят опоздания без указанной причины (' + v.overlap + ' из ' + n + ')'
+      : 'Вовремя по журналу — выполненные рейсы без указанной причины отклонения';
+    v.scopeNote = s.cause != null && s.cause >= 0
+      ? 'Фильтр «' + v.ddCause.value + '» действует на отмены и опоздания. Доля вовремя рассчитана по всем причинам.' : '';
+    v.filtersLabel = 'Фильтры' + (v.repChips.length ? ' · ' + v.repChips.length : '');
+    v.filterSummary = v.repChips.map(x => x.label).join(' · ');
+    v.filtersExpanded = s.filtersShown ? 'true' : 'false';
+    v.toggleFilters = function () { self.set({ filtersShown: !s.filtersShown }); };
+    v.journalValue = U.pc(ot);
+    v.cancelledValue = U.pc(C(a0));
+    v.lateDelta = prev == null || !R.a1.n || !a0.n ? '—' : this.sgi(n - prev);
+    v.comparedTo = R.a1 && R.a1.n && a0.n ? 'к ' + v.d1 : '';
     v.say = { lead: lead, sub: sub };
     const nn = function (x) { return x == null ? '—' : String(x); };
     v.ti = {
-      ot: U.p0(ot), otSub: a0.on + ' из ' + a0.n + ' ' + U.gen(a0.n), otCmp: 'вчера ' + U.pc(ot1) + ', неделю назад ' + U.pc(ot7),
-      canc: U.p0(C(a0)), cancSub: a0.canc + ' из ' + a0.n + ' ' + U.gen(a0.n), cancCmp: 'вчера ' + U.pc(C(R.a1)) + ', неделю назад ' + U.pc(C(R.a7)),
+      ot: U.p0(ot), otSub: a0.on + ' из ' + a0.n + ' ' + records, otCmp: 'вчера ' + U.pc(ot1) + ', неделю назад ' + U.pc(ot7),
+      canc: U.p0(C(a0)), cancSub: a0.canc + ' из ' + a0.n + ' ' + records, cancCmp: 'вчера ' + U.pc(C(R.a1)) + ', неделю назад ' + U.pc(C(R.a7)),
       late: String(L(a0)), crit: a0.crit, minor: a0.minor, lateCmp: 'вчера ' + nn(L(R.a1)) + ', неделю назад ' + nn(L(R.a7))
     };
     const all = !!s.allRoads, lim = 7;
     v.roadsV = v.roads.slice(0, all ? v.roads.length : lim).map(function (r) {
       return { name: r.name, pct: U.p0(r.otv) + '%', w: Math.max(1, Math.round(r.otv)) + '%', n: r.n, bg: r.bg, fw: r.fw, pick: r.pick,
-        tip: r.name + ': вовремя ' + U.p0(r.otv) + '% из ' + r.n + ' ' + U.gen(r.n) + '. Нажмите, чтобы показать только эту дорогу' };
+        tip: r.name + ': вовремя ' + U.p0(r.otv) + '% из ' + r.n + ' ' + U.nom(r.n, 'записи', 'записей', 'записей') + '. Нажмите, чтобы показать только эту дорогу' };
     });
     v.roadsHasMore = v.roads.length > lim; v.roadsCls = all ? 'list cap' : 'list';
-    v.roadsMore = all ? 'Показать только ' + lim + ' дорог с худшим результатом' : 'Показать все дороги (' + v.roads.length + ')';
+    v.roadsMore = all ? 'Свернуть список' : 'Показать все дороги (' + v.roads.length + ')';
     v.toggleRoads = function () { self.setState({ allRoads: !all }); };
-    v.causeNote = v.note.canc ? 'У ' + v.note.cancNo + ' из ' + v.note.canc + ' отмен причина не указана.' : '';
+    v.causeNote = v.note.canc ? 'Отмены с указанной причиной — ' + (v.note.canc - v.note.cancNo) + ' из ' + v.note.canc : '';
     v.hasCauseNote = !!v.note.canc;
-    v.tabA = this.segItem('Опоздали ' + R.nDelay, (s.tab || 'delay') === 'delay', { tab: 'delay', page: 0 });
-    v.tabB = this.segItem('Отменены ' + R.nCancel, s.tab === 'cancel', { tab: 'cancel', page: 0 });
+    v.tabA = this.segItem('Опоздания ' + R.nDelay, (s.tab || 'delay') === 'delay', { tab: 'delay', page: 0 });
+    v.tabB = this.segItem('Отмены ' + R.nCancel, s.tab === 'cancel', { tab: 'cancel', page: 0 });
     v.tabC = this.segItem('Все ' + R.nAll, s.tab === 'all', { tab: 'all', page: 0 });
     v.hiMin = R.hi; v.loMin = R.lo;
     const X = v.xm, pun = X.known ? (X.known - X.crit) / X.known * 100 : null;
@@ -96,10 +111,10 @@ class RoadLogic2 extends RoadLogic {
         tip: r.name + ': вовремя ' + U.p0(r.v) + '%. Нажмите, чтобы выбрать эту дорогу' };
     });
     v.causesV = v.causes.slice(0, 5).map(function (c) {
-      return { name: c.name, full: c.full, w: c.w, n: c.n, times: c.n + ' ' + U.nom(c.n, 'случай', 'случая', 'случаев'), avg: c.avg, isCrit: c.isCrit, isMinor: c.isMinor, isPlain: c.isPlain, bg: c.bg, fw: c.fw, pick: c.pick };
+      return { on: c.on, name: c.name, full: c.full, w: c.w, n: c.n, times: c.n + ' ' + U.nom(c.n, 'случай', 'случая', 'случаев'), avg: c.avg, isCrit: c.isCrit, isMinor: c.isMinor, isPlain: c.isPlain, bg: c.bg, fw: c.fw, pick: c.pick };
     });
     v.carriersV = v.carriers.slice(0, 5).map(function (c) {
-      return { name: c.name, pct: U.p0(c.otV) + '%', w: Math.max(1, Math.round(c.otV)) + '%', canc: 'отменено ' + U.pc(c.cancV), n: c.n, bg: c.bg, fw: c.fw, pick: c.pick,
+      return { on: c.on, name: c.name, pct: U.p0(c.otV) + '%', w: Math.max(1, Math.round(c.otV)) + '%', canc: 'отменено ' + U.pc(c.cancV), n: c.n, bg: c.bg, fw: c.fw, pick: c.pick,
         tip: c.name + ': ' + c.n + ' ' + U.gen(c.nV) + ', вовремя ' + U.p0(c.otV) + '%' };
     });
     const chips = [];
@@ -107,6 +122,58 @@ class RoadLogic2 extends RoadLogic {
     if (R.cause >= 0) chips.push({ label: 'Причина: ' + self.causeName(R.cause), clear: function () { self.set({ cause: null }); } });
     if (R.ttype >= 0) chips.push({ label: 'Поезда: ' + R.typeName.toLowerCase(), clear: function () { self.set({ ttype: null }); } });
     v.chips = chips;
+    const state = this.S();
+    const prevEnd = R.end - v.weeksN * 7;
+    const span = (start, end) => db.fmt(start, db.dateOf(start).getUTCFullYear() !== db.dateOf(end).getUTCFullYear()) + '–' + db.fmt(end, true);
+    v.periodBtn = span(prevEnd + 1, R.end);
+    v.previousPeriod = prevEnd < 0 ? 'Нет данных за предыдущий период' :
+      'Сравнение с ' + span(Math.max(0, prevEnd + 1 - v.weeksN * 7), prevEnd);
+    const format = value => value == null ? '—' : self.n1(value) + '%';
+    v.previousValue = format(R.otPrev);
+    v.previousCancelled = format(R.cpPrev);
+    v.journalValue = format(R.ot);
+    v.networkValue = format(R.otNet);
+    v.cancelledValue = format(R.cp);
+    v.networkCancelled = format(R.cpNet);
+    v.cancelCount = U.ints(R.canc) + ' из ' + U.ints(R.n) + ' ' + U.nom(R.n, 'записи', 'записей', 'записей');
+    v.previousRank = R.rankPrev == null ? 'Ранее —' : 'Ранее ' + R.rankPrev + '-е место';
+    v.scopeNote = !R.n ? 'На этой дороге нет записей по выбранным условиям' : R.cause >= 0
+      ? 'Фильтр причины влияет на отмены и опоздания. Доля вовремя и рейтинг учитывают все причины.'
+      : 'Опоздания без указанной причины входят в «Вовремя по журналу»';
+    v.toggleFilters = () => self.set({ filtersShown: !state.filtersShown });
+    v.filtersExpanded = state.filtersShown ? 'true' : 'false';
+    v.filtersLabel = 'Фильтры' + (chips.length ? ' · ' + chips.length : '');
+    v.filterSummary = chips.map(x => x.label).join(' · ');
+    v.noCarriers = !v.carriersV.length;
+    v.noRanking = !v.ranking.length;
+
+    // Показываем соседей, сохраняя исходные места в полном рейтинге.
+    const limit = 7, start = Math.max(0, Math.min((R.rank || 1) - 4, v.ranking.length - limit));
+    v.nearby = v.ranking.slice(start, start + limit);
+    v.rankRows = state.showAllRanks ? v.ranking : v.nearby;
+    v.rankExpanded = state.showAllRanks ? 'true' : 'false';
+    v.moreRanks = v.ranking.length > limit;
+    v.ranksLabel = state.showAllRanks ? 'Свернуть рейтинг' : 'Показать все дороги (' + v.ranking.length + ')';
+    v.toggleRanks = () => self.set({ showAllRanks: !state.showAllRanks });
+    v.rankIntro = !state.showAllRanks && v.moreRanks
+      ? 'Места ' + (start + 1) + '–' + (start + limit) + ' из ' + v.ranking.length + ' по доле вовремя'
+      : 'По доле вовремя, от большей к меньшей';
+
+    // Точка на графике меняет только подпись. При смене периода выбираем последнюю неделю.
+    const focus = state.weekFocus;
+    const selected = focus && focus.end === R.end && focus.weeks === v.weeksN ? focus.index : v.weeksN - 1;
+    let point = 0;
+    v.weekPoints = v.weekly.map((week, index) => {
+      const dot = week.road == null ? null : v.line.dots[point++];
+      const dates = v.line.bars[index].week + '–' + week.end;
+      const road = format(week.road), network = format(week.network);
+      const history = week.history ? self.bandTxt(week.history) : '—';
+      return { dates, road, network, history, hasRoad: !!dot, top: dot ? dot.top : '0%',
+        week: v.line.bars[index].week, active: index === selected ? 'true' : 'false',
+        label: dates + ', ' + v.roadName + ' ' + road + ', сеть ' + network + ', прошлые годы ' + history,
+        pick: () => self.set({ weekFocus: { index, end: R.end, weeks: v.weeksN } }) };
+    });
+    v.weekReadout = v.weekPoints[selected];
     return v;
   }
 }
@@ -117,6 +184,8 @@ class AnalystLogic2 extends AnalystLogic {
     const rate = function (a, b) { return b ? a / b * 100 : null; };
     const pa = U.prep(v.aShort), pb = U.prep(v.bShort);
     const otA = rate(R.TA.on, R.TA.n), otB = rate(R.TB.on, R.TB.n), cA = rate(R.TA.canc, R.TA.n), cB = rate(R.TB.canc, R.TB.n);
+    const cancelling = s.metric === 'canc';
+    const partLabel = e => R.dim === 'cause' && e.key === 0 ? 'Причина отмены не указана' : e.name;
     let lead, sub = '';
     if (otA == null || otB == null) lead = 'В одном из месяцев по выбранным фильтрам рейсов нет.';
     else if (R.A === R.B) lead = 'Выбран один и тот же месяц. Выберите два разных, чтобы сравнить.';
@@ -127,6 +196,31 @@ class AnalystLogic2 extends AnalystLogic {
       if (worst && dd !== 0) sub = R.dim === 'cause' ? 'Сильнее всего повлияло: ' + worst.name.charAt(0).toLowerCase() + worst.name.slice(1) + '.' : R.dim === 'road' ? 'Сильнее всего повлияла ' + worst.name + ' дорога.' : 'Сильнее всего повлиял перевозчик ' + worst.name + '.';
     }
     v.say = { lead: lead, sub: sub };
+    v.journalValue = otA == null ? '—' : v.k.otA + '%';
+    v.cancelledValue = cA == null ? '—' : v.k.cA + '%';
+    v.swapMonths = () => self.set({ A: R.B, B: R.A, page: 0, mpY: null });
+    v.partTitle = cancelling ? 'Что изменило долю отмен' : 'Что изменило пунктуальность';
+    v.partDelta = cancelling ? v.k.cD : v.k.otD;
+    v.explain = R.A === R.B || otA == null || otB == null ? lead :
+      R.cause >= 0 ? 'Причина фильтрует отмены и записи. Доля вовремя учитывает все причины.' :
+      'Опоздания без указанной причины входят в «Вовремя по журналу»';
+    v.emptyParts = R.total == null ? 'Недостаточно данных для сравнения' : 'Заметных различий нет';
+    const instruments = ['январём', 'февралём', 'мартом', 'апрелем', 'маем', 'июнем', 'июлем', 'августом', 'сентябрём', 'октябрём', 'ноябрём', 'декабрём'];
+    v.comparisonLabel = v.aName[0].toUpperCase() + v.aName.slice(1) + ' в сравнении с ' + instruments[R.B % 12] + ' ' + (db.y0 + Math.floor(R.B / 12));
+    v.filtersExpanded = s.filtersShown ? 'true' : 'false';
+    v.toggleFilters = () => self.set({ filtersShown: !s.filtersShown });
+    v.calendarYears = v.years.map((year, j) => ({
+      label: year.label,
+      months: v.cells.slice(j * 12, Math.min(j * 12 + 12, db.months)).map((c, i) => {
+        const id = j * 12 + i;
+        return { ...c, current: id === R.A, reference: id === R.B,
+          label: db.ymName(id) + (c.t === '–' ? ', нет данных' : ', отменено ' + c.t + '%') +
+            (id === R.B ? ', месяц для сравнения' : '') };
+      })
+    }));
+    // Не присваиваем положительный статус, если в архиве нет фактического времени.
+    v.records = v.rows.map(row => ({ ...row, hasTime: row.fact !== '—', missing: row.fact === '—',
+      event: row.kind === 'отпр.' ? 'Отправление' : 'Прибытие' }));
     v.ti = {
       ot: U.p0(otA), otSub: v.bShort + ': ' + U.pc(otB), canc: U.p0(cA), cancSub: v.bShort + ': ' + U.pc(cB),
       n: U.ints(R.TA.n), nSub: v.bShort + ': ' + U.ints(R.TB.n), aTitle: v.aShort
@@ -140,29 +234,38 @@ class AnalystLogic2 extends AnalystLogic {
     const pk = s.pk || null, items = R.parts.slice(0, 6), mx = Math.max.apply(null, items.map(function (e) { return Math.abs(e.c); }).concat([0.01]));
     v.partsV = items.map(function (e) {
       const on = !!pk && pk.d === R.dim && pk.k === e.key, w = Math.abs(e.c) / mx * 50;
-      return { name: e.name, val: self.sg(e.c, 1), left: (e.c < 0 ? 50 - w : 50).toFixed(2) + '%', width: Math.max(0.6, w).toFixed(2) + '%', color: e.c < 0 ? 'var(--can-ink)' : 'var(--accent)',
+      return { name: partLabel(e), active: on, val: self.sg(e.c, 1), left: (e.c < 0 ? 50 - w : 50).toFixed(2) + '%', width: Math.max(0.6, w).toFixed(2) + '%', color: e.c < 0 ? 'var(--can-ink)' : 'var(--accent)',
         bg: on ? 'var(--sel)' : 'transparent', fw: on ? 600 : 400,
-        pick: function () { self.set({ pk: on ? null : { d: R.dim, k: e.key, name: e.name }, page: 0, dtab: 'all' }); } };
+        pick: function () { self.set({ pk: on ? null : { d: R.dim, k: e.key, name: partLabel(e) }, page: 0, dtab: 'all' }); } };
     });
     v.noParts = items.length === 0;
     v.dimA = this.segItem('Причины', R.dim === 'cause', { dim: 'cause' });
     v.dimB = this.segItem('Перевозчики', R.dim === 'co', { dim: 'co' });
     v.dimC = this.segItem('Дороги', R.dim === 'road', { dim: 'road' });
-    const dt = s.dtab || 'all', late = R.cnt[1] + R.cnt[2];
+    const dt = s.dtab || 'all';
     v.dA = this.segItem('Все ' + U.ints(R.dTotal), dt === 'all', { dtab: 'all', page: 0 });
-    v.dB = this.segItem('Сильно опоздали ' + R.cnt[1], dt === 'crit', { dtab: 'crit', page: 0 });
-    v.dC = this.segItem('Немного ' + R.cnt[2], dt === 'minor', { dtab: 'minor', page: 0 });
-    v.dD = this.segItem('Отменены ' + U.ints(R.cnt[3]), dt === 'cancel', { dtab: 'cancel', page: 0 });
+    v.dB = this.segItem(v.lg.crit + ' · ' + U.ints(R.cnt[1]), dt === 'crit', { dtab: 'crit', page: 0 });
+    v.dC = this.segItem(v.lg.minor + ' · ' + U.ints(R.cnt[2]), dt === 'minor', { dtab: 'minor', page: 0 });
+    v.dD = this.segItem('Отмены ' + U.ints(R.cnt[3]), dt === 'cancel', { dtab: 'cancel', page: 0 });
     const chips = [];
-    if (pk) chips.push({ label: 'Только: ' + pk.name, clear: function () { self.set({ pk: null, page: 0 }); } });
+    if (pk) chips.push({ label: 'Записи · ' + pk.name, clear: function () { self.set({ pk: null, page: 0 }); } });
     v.chips = chips;
     const chipsS = chips.slice();
     if (R.carrier >= 0) chipsS.push({ label: 'Перевозчик: ' + db.comp[R.carrier], clear: function () { self.set({ carrier: null, seg: null, page: 0 }); } });
     if (R.cause >= 0) chipsS.push({ label: 'Причина: ' + self.causeName(R.cause), clear: function () { self.set({ cause: null, page: 0 }); } });
     v.chipsS = chipsS;
-    v.listTitle = 'Рейсы за ' + v.aName + (R.road >= 0 ? ', ' + db.roads[R.road] + ' дорога' : '');
-    v.hasFilters2 = R.road >= 0 || R.carrier >= 0 || R.cause >= 0 || !!pk || R.A !== R.defA || R.B !== R.defB;
-    v.reset2 = function () { self.set({ road: null, carrier: null, cause: null, seg: null, pk: null, A: null, B: null, dtab: null, page: 0 }); };
+    const filters = [R.road >= 0 && v.ddRoad.value, R.carrier >= 0 && v.ddCarrier.value, R.cause >= 0 && v.ddCause.value].filter(Boolean);
+    v.filtersLabel = 'Фильтры' + (filters.length ? ' · ' + filters.length : '');
+    v.filterSummary = filters.join(' · ');
+    v.listFilter = pk && chips[0];
+    v.coverage = R.dim === 'cause' && R.cause < 0 && TA.cancAll
+      ? 'Отмены без указанной причины за ' + v.aShort + ' — ' + v.k.ncCnt + ' из ' + v.k.ncAll + '.' : '';
+    v.listHint = pk ? 'В таблице ниже выбран фильтр «' + pk.name + '».'
+      : v.noParts ? '' : 'Выберите строку, чтобы отфильтровать записи в таблице ниже.';
+    v.otherChips = chipsS.slice(chips.length);
+    v.listTitle = 'Записи за ' + v.aName + (R.road >= 0 ? ', ' + db.roads[R.road] + ' дорога' : '');
+    v.hasFilters2 = R.road >= 0 || R.carrier >= 0 || R.cause >= 0 || !!pk || R.A !== R.defA || R.B !== R.defB || cancelling;
+    v.reset2 = function () { self.set({ road: null, carrier: null, cause: null, seg: null, pk: null, A: null, B: null, metric: null, dtab: null, page: 0 }); };
     return v;
   }
 }

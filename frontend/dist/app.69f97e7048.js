@@ -467,6 +467,12 @@ class MainLogic extends DCLogic {
     const late = [];
     for (let j = 0; j < trips.length; j++) { const q = sto(trips[j]); if (q === 1 || q === 2) { if (dlOk(trips[j])) { nDelay++; nAllF++; } late.push(trips[j]); } else { if (q === 3) nCancel++; nAllF++; } }
     late.sort(function (a, b) { return db.dl[b] - db.dl[a] || db.plan[a] - db.plan[b]; });
+    // Обе группы строятся независимо. Для пояснения считаем их пересечение.
+    const overlap = late.filter(i => db.ca[i] === 0 && db.fc[i] === 0).length;
+    const peak = late.length ? {
+      station: db.stName[db.st[late[0]]], delay: self.dl(db.dl[late[0]]),
+      pick: function () { self.set({ station: db.st[late[0]], tab: 'delay', page: 0 }); }
+    } : null;
     const topLate = late.slice(0, 5).map(function (i) { const c = db.ca[i]; return { train: String(db.train[i]), station: db.stName[db.st[i]], road: db.roads[db.stRoad[db.st[i]]], delay: self.dl(db.dl[i]).replace('+', ''), cause: c ? db.causeShort[c - 1] : 'не указана' }; });
     const list = trips.filter(function (i) { const q = sto(i), isL = q === 1 || q === 2; if (isL && !dlOk(i)) return false; return tab === 'all' ? true : tab === 'cancel' ? q === 3 : isL; });
     const ord = [2, 0, 1, 3];
@@ -513,13 +519,13 @@ class MainLogic extends DCLogic {
     if (base.length >= 3 && T0.n >= 20) {
       // отмены
       const cs = self.band(base.map(function (b) { return b.n ? b.canc / b.n * 100 : null; })), cp = T0.canc / T0.n * 100;
-      if (cs && cp >= cs.hi + 10) att.push({ kind: 'canc', sev: cp - cs.hi, main: 'Отменено ' + Math.round(cp) + '% рейсов', usual: 'обычно по ' + wdP + ' ' + self.bandTxt(cs), tip: 'Отменено ' + T0.canc + ' из ' + T0.n + ' рейсов' + (road >= 0 ? ' на дороге' : '') + '\nОбычно по ' + wdP + ' (8 недель): ' + self.bandTxt(cs) });
+      if (cs && cp >= cs.hi + 10) att.push({ kind: 'canc', sev: cp - cs.hi, main: 'Доля отмен — ' + Math.round(cp) + '%', usual: 'обычно по ' + wdP + ' ' + self.bandTxt(cs), tip: 'Отменено ' + T0.canc + ' из ' + T0.n + ' рейсов' + (road >= 0 ? ' на дороге' : '') + '\nОбычно по ' + wdP + ' (8 недель): ' + self.bandTxt(cs) });
       // дороги
       const ra = [];
       for (let r = 0; r < NR; r++) {
         if (T0.rN[r] < 10) continue;
         const b = self.band(base.map(function (x) { return x.rN[r] >= 5 ? x.rOn[r] / x.rN[r] * 100 : null; })), p = T0.rOn[r] / T0.rN[r] * 100;
-        if (b && p <= b.lo - 15) ra.push({ kind: 'road', sev: b.lo - p, id: r, main: db.roads[r] + ': вовремя ' + Math.round(p) + '%', usual: 'дорога; обычно ' + self.bandTxt(b),
+        if (b && p <= b.lo - 15) ra.push({ kind: 'road', sev: b.lo - p, id: r, main: db.roads[r] + ': вовремя ' + Math.round(p) + '%', usual: 'обычно ' + self.bandTxt(b),
           tip: db.roads[r] + ' дорога\nВовремя: ' + T0.rOn[r] + ' из ' + T0.rN[r] + ' рейсов\nОбычно по ' + wdP + ' (8 недель): ' + self.bandTxt(b) + '\nНажмите, чтобы оставить только эту дорогу' });
       }
       ra.sort(function (a, b) { return b.sev - a.sev; });
@@ -673,10 +679,10 @@ class MainLogic extends DCLogic {
       ddCause: this.ddModel('cause', this.causeName(cause), cause >= 0, this.causeOptions(cause, cCnt)),
       ddType: this.ddModel('ttype', ttype < 0 ? 'Все' : TGN[ttype], ttype >= 0, tyo),
       ddCo: this.ddModel('carrier', carrier < 0 ? 'Все' : db.comp[carrier], carrier >= 0, koo),
-      hasFilters: road >= 0 || station >= 0 || cause >= 0 || ttype >= 0 || carrier >= 0 || minDl > 0, chips: chips, chipsD: chipsD, repChips: repChips, topLate: topLate,
+      hasFilters: road >= 0 || station >= 0 || cause >= 0 || ttype >= 0 || carrier >= 0 || minDl > 0, chips: chips, chipsD: chipsD, repChips: repChips, topLate: topLate, overlap: overlap, peak: peak,
       reset: function () { self.set({ road: null, station: null, cause: null, ttype: null, carrier: null, minDl: null, page: 0 }); },
-      attention: attention, hasAtt: attention.length > 0, noAtt: attention.length === 0, attNote: attNote, attSub: 'Сравнение с тем же днём недели за 8 прошлых недель',
-      hours: hours, hoursNote: hoursNote, trend: trend, ladder: ladder, ladderNote: ladderNote, ladderSub: ladderSub, types: types, kinds: kinds, coDay: coDay, noCoDay: coDay.length === 0,
+      attention: attention, hasAtt: attention.length > 0, noAtt: attention.length === 0, attNote: attNote, attSub: 'Тот же день недели за 8 недель',
+      readDay: agg, hourTotals: hN, eventIndices: trips, hours: hours, hoursNote: hoursNote, trend: trend, ladder: ladder, ladderNote: ladderNote, ladderSub: ladderSub, types: types, kinds: kinds, coDay: coDay, noCoDay: coDay.length === 0,
       xm: { known: knownN, crit: critAll, full: cFull, part: cPart, q: sevQ }, sevTip: this.sevTip(sevQ),
       det: { lad: lad, lost: lost, hCrit: Array.from(hCrit), hMinor: Array.from(hMinor), hCanc: Array.from(hCanc) },
       mapOpen: mapOpen, openMap: function () { self.set({ mapOpen: true }); }, closeMap: function () { self.set({ mapOpen: false }); },
@@ -964,6 +970,9 @@ class RoadLogic extends DCLogic {
     for (let v = lo; v <= hi + 0.01; v += step) ticks.push({ label: String(v), top: ((hi - v) / (hi - lo) * 100).toFixed(2) + '%', color: v === lo ? 'var(--axis)' : 'var(--grid)' });
     const X = function (j) { return (j + 0.5) / NW * 100; }, Y = function (v) { return (hi - v) / (hi - lo) * 100; };
     const pts = function (arr) { const o = []; for (let j = 0; j < NW; j++) if (arr[j] != null) o.push(X(j).toFixed(2) + ',' + Y(arr[j]).toFixed(2)); return o.join(' ') || '0,0'; };
+    // Прерываем линию на неделях без данных.
+    const path = series => series.map((value, j) => value == null ? '' :
+      (j && series[j - 1] != null ? 'L' : 'M') + X(j).toFixed(2) + ',' + Y(value).toFixed(2)).join(' ');
     const dots = [], roadNm = db.roads[road];
     for (let j = 0; j < NW; j++) if (vr[j] != null) dots.push({ left: X(j).toFixed(2) + '%', top: Y(vr[j]).toFixed(2) + '%', tip: 'Неделя с ' + WK[c0 + j] + '\n' + roadNm + ': ' + self.n1(vr[j]) + '%\nВсе дороги: ' + self.n1(vn[j]) + '%' + (wb[j] ? '\nТе же недели в прошлые годы: ' + self.bandTxt(wb[j]) : '') });
     const lastOf = function (arr) { for (let j = NW - 1; j >= 0; j--) if (arr[j] != null) return arr[j]; return null; };
@@ -1160,7 +1169,10 @@ class RoadLogic extends DCLogic {
       trains: trains, noTrains: trains.length === 0, trainsAll: tl.length, isTrains: who === 'train', isStations: who === 'st',
       whoA: this.segItem('Поезда', who === 'train', { who: 'train' }), whoB: this.segItem('Станции', who === 'st', { who: 'st' }),
       whoSub: who === 'train' ? 'Опоздания из всех отметок поезда на станциях дороги.' : 'Число опозданий на станции за период.', sevTip: this.sevTip(sevQ),
-      wbars: wbars, wbarsNote: wbarsNote, whRows: whRows, whHours: whHours, whNote: whNote, groups: groups, groupsNote: groupsNote, noGroups: groups.length === 0, cwRows: cwRows, cwHead: cwHead, noCw: cwRows.length === 0,
+      wbars: wbars, wbarsNote: wbarsNote, busiest: worst, whRows: whRows, whHours: whHours, whNote: whNote, groups: groups, groupsNote: groupsNote, noGroups: groups.length === 0, cwRows: cwRows, cwHead: cwHead, noCw: cwRows.length === 0,
+      // Значения уже рассчитаны для графика. Передаём их без округления в подпись выбранной недели.
+      roadPath: path(vr), networkPath: path(vn),
+      weekly: vr.map((value, j) => ({ road: value, network: vn[j], history: wb[j], end: WKE[c0 + j] })),
       k: k, line: line, ranking: ranking, rticks: rticks, netLeft: otNet == null ? '0%' : pos(otNet), netVal: self.n1(otNet),
       stations: stations, stTotal: db.roadSt[road], stShown: stations.length, noStations: stations.length === 0,
       monthly: monthly, mticks: mticks,
@@ -1553,7 +1565,7 @@ class AnalystLogic extends DCLogic {
         tip: d + '-е число\n' + aS + ': ' + (x == null ? 'нет рейсов' : self.n1(x) + '% (' + dyOn[0][d] + ' из ' + dyN[0][d] + ')') + '\n' + bS + ': ' + (y == null ? 'нет рейсов' : self.n1(y) + '% (' + dyOn[1][d] + ' из ' + dyN[1][d] + ')') });
       if (d === 1 || d % 5 === 0) dxl.push({ left: dX(d).toFixed(2) + '%', label: String(d) });
     }
-    const daily = { a: dpa.join(' ') || '0,0', b: dpb.join(' ') || '0,0', strips: dstrips, ticks: dticks, xl: dxl,
+    const daily = { minimum: dworst, on: dyOn, volume: dyN, a: dpa.join(' ') || '0,0', b: dpb.join(' ') || '0,0', strips: dstrips, ticks: dticks, xl: dxl,
       wShow: dworst > 0 ? 'block' : 'none', wLeft: dworst > 0 ? dX(dworst).toFixed(2) + '%' : '0%', wTop: dworst > 0 ? dY(va[dworst - 1]).toFixed(2) + '%' : '0%', wLbl: dworst > 0 ? Math.round(va[dworst - 1]) + '%' : '',
       note: dworst > 0 ? 'Худший день (' + aS + '): ' + dworst + '-е число — вовремя ' + Math.round(va[dworst - 1]) + '% из ' + dyN[0][dworst] + ' рейсов.' : 'По выбранным условиям рейсов нет.', va: va, vb: vb };
 
@@ -1701,25 +1713,40 @@ class MainLogic2 extends MainLogic {
       const late = a0.crit + a0.minor;
       sub = 'За день в журнале ' + U.ints(a0.n) + ' ' + U.nom(a0.n, 'запись', 'записи', 'записей') + ' по станциям. Один поезд может встречаться несколько раз. Отмен: ' + a0.canc + '. Опозданий по времени: ' + late + (late ? ', из них сильных (больше ' + R.hi + ' минут): ' + a0.crit + '.' : '.');
     }
+    const n = a0.crit + a0.minor, prev = L(R.a1);
+    const records = U.nom(a0.n, 'записи', 'записей', 'записей');
+    v.overlapNote = !a0.n ? 'По выбранным условиям нет записей' : v.overlap
+      ? 'В «Вовремя» также входят опоздания без указанной причины (' + v.overlap + ' из ' + n + ')'
+      : 'Вовремя по журналу — выполненные рейсы без указанной причины отклонения';
+    v.scopeNote = s.cause != null && s.cause >= 0
+      ? 'Фильтр «' + v.ddCause.value + '» действует на отмены и опоздания. Доля вовремя рассчитана по всем причинам.' : '';
+    v.filtersLabel = 'Фильтры' + (v.repChips.length ? ' · ' + v.repChips.length : '');
+    v.filterSummary = v.repChips.map(x => x.label).join(' · ');
+    v.filtersExpanded = s.filtersShown ? 'true' : 'false';
+    v.toggleFilters = function () { self.set({ filtersShown: !s.filtersShown }); };
+    v.journalValue = U.pc(ot);
+    v.cancelledValue = U.pc(C(a0));
+    v.lateDelta = prev == null || !R.a1.n || !a0.n ? '—' : this.sgi(n - prev);
+    v.comparedTo = R.a1 && R.a1.n && a0.n ? 'к ' + v.d1 : '';
     v.say = { lead: lead, sub: sub };
     const nn = function (x) { return x == null ? '—' : String(x); };
     v.ti = {
-      ot: U.p0(ot), otSub: a0.on + ' из ' + a0.n + ' ' + U.gen(a0.n), otCmp: 'вчера ' + U.pc(ot1) + ', неделю назад ' + U.pc(ot7),
-      canc: U.p0(C(a0)), cancSub: a0.canc + ' из ' + a0.n + ' ' + U.gen(a0.n), cancCmp: 'вчера ' + U.pc(C(R.a1)) + ', неделю назад ' + U.pc(C(R.a7)),
+      ot: U.p0(ot), otSub: a0.on + ' из ' + a0.n + ' ' + records, otCmp: 'вчера ' + U.pc(ot1) + ', неделю назад ' + U.pc(ot7),
+      canc: U.p0(C(a0)), cancSub: a0.canc + ' из ' + a0.n + ' ' + records, cancCmp: 'вчера ' + U.pc(C(R.a1)) + ', неделю назад ' + U.pc(C(R.a7)),
       late: String(L(a0)), crit: a0.crit, minor: a0.minor, lateCmp: 'вчера ' + nn(L(R.a1)) + ', неделю назад ' + nn(L(R.a7))
     };
     const all = !!s.allRoads, lim = 7;
     v.roadsV = v.roads.slice(0, all ? v.roads.length : lim).map(function (r) {
       return { name: r.name, pct: U.p0(r.otv) + '%', w: Math.max(1, Math.round(r.otv)) + '%', n: r.n, bg: r.bg, fw: r.fw, pick: r.pick,
-        tip: r.name + ': вовремя ' + U.p0(r.otv) + '% из ' + r.n + ' ' + U.gen(r.n) + '. Нажмите, чтобы показать только эту дорогу' };
+        tip: r.name + ': вовремя ' + U.p0(r.otv) + '% из ' + r.n + ' ' + U.nom(r.n, 'записи', 'записей', 'записей') + '. Нажмите, чтобы показать только эту дорогу' };
     });
     v.roadsHasMore = v.roads.length > lim; v.roadsCls = all ? 'list cap' : 'list';
-    v.roadsMore = all ? 'Показать только ' + lim + ' дорог с худшим результатом' : 'Показать все дороги (' + v.roads.length + ')';
+    v.roadsMore = all ? 'Свернуть список' : 'Показать все дороги (' + v.roads.length + ')';
     v.toggleRoads = function () { self.setState({ allRoads: !all }); };
-    v.causeNote = v.note.canc ? 'У ' + v.note.cancNo + ' из ' + v.note.canc + ' отмен причина не указана.' : '';
+    v.causeNote = v.note.canc ? 'Отмены с указанной причиной — ' + (v.note.canc - v.note.cancNo) + ' из ' + v.note.canc : '';
     v.hasCauseNote = !!v.note.canc;
-    v.tabA = this.segItem('Опоздали ' + R.nDelay, (s.tab || 'delay') === 'delay', { tab: 'delay', page: 0 });
-    v.tabB = this.segItem('Отменены ' + R.nCancel, s.tab === 'cancel', { tab: 'cancel', page: 0 });
+    v.tabA = this.segItem('Опоздания ' + R.nDelay, (s.tab || 'delay') === 'delay', { tab: 'delay', page: 0 });
+    v.tabB = this.segItem('Отмены ' + R.nCancel, s.tab === 'cancel', { tab: 'cancel', page: 0 });
     v.tabC = this.segItem('Все ' + R.nAll, s.tab === 'all', { tab: 'all', page: 0 });
     v.hiMin = R.hi; v.loMin = R.lo;
     const X = v.xm, pun = X.known ? (X.known - X.crit) / X.known * 100 : null;
@@ -1759,10 +1786,10 @@ class RoadLogic2 extends RoadLogic {
         tip: r.name + ': вовремя ' + U.p0(r.v) + '%. Нажмите, чтобы выбрать эту дорогу' };
     });
     v.causesV = v.causes.slice(0, 5).map(function (c) {
-      return { name: c.name, full: c.full, w: c.w, n: c.n, times: c.n + ' ' + U.nom(c.n, 'случай', 'случая', 'случаев'), avg: c.avg, isCrit: c.isCrit, isMinor: c.isMinor, isPlain: c.isPlain, bg: c.bg, fw: c.fw, pick: c.pick };
+      return { on: c.on, name: c.name, full: c.full, w: c.w, n: c.n, times: c.n + ' ' + U.nom(c.n, 'случай', 'случая', 'случаев'), avg: c.avg, isCrit: c.isCrit, isMinor: c.isMinor, isPlain: c.isPlain, bg: c.bg, fw: c.fw, pick: c.pick };
     });
     v.carriersV = v.carriers.slice(0, 5).map(function (c) {
-      return { name: c.name, pct: U.p0(c.otV) + '%', w: Math.max(1, Math.round(c.otV)) + '%', canc: 'отменено ' + U.pc(c.cancV), n: c.n, bg: c.bg, fw: c.fw, pick: c.pick,
+      return { on: c.on, name: c.name, pct: U.p0(c.otV) + '%', w: Math.max(1, Math.round(c.otV)) + '%', canc: 'отменено ' + U.pc(c.cancV), n: c.n, bg: c.bg, fw: c.fw, pick: c.pick,
         tip: c.name + ': ' + c.n + ' ' + U.gen(c.nV) + ', вовремя ' + U.p0(c.otV) + '%' };
     });
     const chips = [];
@@ -1770,6 +1797,58 @@ class RoadLogic2 extends RoadLogic {
     if (R.cause >= 0) chips.push({ label: 'Причина: ' + self.causeName(R.cause), clear: function () { self.set({ cause: null }); } });
     if (R.ttype >= 0) chips.push({ label: 'Поезда: ' + R.typeName.toLowerCase(), clear: function () { self.set({ ttype: null }); } });
     v.chips = chips;
+    const state = this.S();
+    const prevEnd = R.end - v.weeksN * 7;
+    const span = (start, end) => db.fmt(start, db.dateOf(start).getUTCFullYear() !== db.dateOf(end).getUTCFullYear()) + '–' + db.fmt(end, true);
+    v.periodBtn = span(prevEnd + 1, R.end);
+    v.previousPeriod = prevEnd < 0 ? 'Нет данных за предыдущий период' :
+      'Сравнение с ' + span(Math.max(0, prevEnd + 1 - v.weeksN * 7), prevEnd);
+    const format = value => value == null ? '—' : self.n1(value) + '%';
+    v.previousValue = format(R.otPrev);
+    v.previousCancelled = format(R.cpPrev);
+    v.journalValue = format(R.ot);
+    v.networkValue = format(R.otNet);
+    v.cancelledValue = format(R.cp);
+    v.networkCancelled = format(R.cpNet);
+    v.cancelCount = U.ints(R.canc) + ' из ' + U.ints(R.n) + ' ' + U.nom(R.n, 'записи', 'записей', 'записей');
+    v.previousRank = R.rankPrev == null ? 'Ранее —' : 'Ранее ' + R.rankPrev + '-е место';
+    v.scopeNote = !R.n ? 'На этой дороге нет записей по выбранным условиям' : R.cause >= 0
+      ? 'Фильтр причины влияет на отмены и опоздания. Доля вовремя и рейтинг учитывают все причины.'
+      : 'Опоздания без указанной причины входят в «Вовремя по журналу»';
+    v.toggleFilters = () => self.set({ filtersShown: !state.filtersShown });
+    v.filtersExpanded = state.filtersShown ? 'true' : 'false';
+    v.filtersLabel = 'Фильтры' + (chips.length ? ' · ' + chips.length : '');
+    v.filterSummary = chips.map(x => x.label).join(' · ');
+    v.noCarriers = !v.carriersV.length;
+    v.noRanking = !v.ranking.length;
+
+    // Показываем соседей, сохраняя исходные места в полном рейтинге.
+    const limit = 7, start = Math.max(0, Math.min((R.rank || 1) - 4, v.ranking.length - limit));
+    v.nearby = v.ranking.slice(start, start + limit);
+    v.rankRows = state.showAllRanks ? v.ranking : v.nearby;
+    v.rankExpanded = state.showAllRanks ? 'true' : 'false';
+    v.moreRanks = v.ranking.length > limit;
+    v.ranksLabel = state.showAllRanks ? 'Свернуть рейтинг' : 'Показать все дороги (' + v.ranking.length + ')';
+    v.toggleRanks = () => self.set({ showAllRanks: !state.showAllRanks });
+    v.rankIntro = !state.showAllRanks && v.moreRanks
+      ? 'Места ' + (start + 1) + '–' + (start + limit) + ' из ' + v.ranking.length + ' по доле вовремя'
+      : 'По доле вовремя, от большей к меньшей';
+
+    // Точка на графике меняет только подпись. При смене периода выбираем последнюю неделю.
+    const focus = state.weekFocus;
+    const selected = focus && focus.end === R.end && focus.weeks === v.weeksN ? focus.index : v.weeksN - 1;
+    let point = 0;
+    v.weekPoints = v.weekly.map((week, index) => {
+      const dot = week.road == null ? null : v.line.dots[point++];
+      const dates = v.line.bars[index].week + '–' + week.end;
+      const road = format(week.road), network = format(week.network);
+      const history = week.history ? self.bandTxt(week.history) : '—';
+      return { dates, road, network, history, hasRoad: !!dot, top: dot ? dot.top : '0%',
+        week: v.line.bars[index].week, active: index === selected ? 'true' : 'false',
+        label: dates + ', ' + v.roadName + ' ' + road + ', сеть ' + network + ', прошлые годы ' + history,
+        pick: () => self.set({ weekFocus: { index, end: R.end, weeks: v.weeksN } }) };
+    });
+    v.weekReadout = v.weekPoints[selected];
     return v;
   }
 }
@@ -1780,6 +1859,8 @@ class AnalystLogic2 extends AnalystLogic {
     const rate = function (a, b) { return b ? a / b * 100 : null; };
     const pa = U.prep(v.aShort), pb = U.prep(v.bShort);
     const otA = rate(R.TA.on, R.TA.n), otB = rate(R.TB.on, R.TB.n), cA = rate(R.TA.canc, R.TA.n), cB = rate(R.TB.canc, R.TB.n);
+    const cancelling = s.metric === 'canc';
+    const partLabel = e => R.dim === 'cause' && e.key === 0 ? 'Причина отмены не указана' : e.name;
     let lead, sub = '';
     if (otA == null || otB == null) lead = 'В одном из месяцев по выбранным фильтрам рейсов нет.';
     else if (R.A === R.B) lead = 'Выбран один и тот же месяц. Выберите два разных, чтобы сравнить.';
@@ -1790,6 +1871,31 @@ class AnalystLogic2 extends AnalystLogic {
       if (worst && dd !== 0) sub = R.dim === 'cause' ? 'Сильнее всего повлияло: ' + worst.name.charAt(0).toLowerCase() + worst.name.slice(1) + '.' : R.dim === 'road' ? 'Сильнее всего повлияла ' + worst.name + ' дорога.' : 'Сильнее всего повлиял перевозчик ' + worst.name + '.';
     }
     v.say = { lead: lead, sub: sub };
+    v.journalValue = otA == null ? '—' : v.k.otA + '%';
+    v.cancelledValue = cA == null ? '—' : v.k.cA + '%';
+    v.swapMonths = () => self.set({ A: R.B, B: R.A, page: 0, mpY: null });
+    v.partTitle = cancelling ? 'Что изменило долю отмен' : 'Что изменило пунктуальность';
+    v.partDelta = cancelling ? v.k.cD : v.k.otD;
+    v.explain = R.A === R.B || otA == null || otB == null ? lead :
+      R.cause >= 0 ? 'Причина фильтрует отмены и записи. Доля вовремя учитывает все причины.' :
+      'Опоздания без указанной причины входят в «Вовремя по журналу»';
+    v.emptyParts = R.total == null ? 'Недостаточно данных для сравнения' : 'Заметных различий нет';
+    const instruments = ['январём', 'февралём', 'мартом', 'апрелем', 'маем', 'июнем', 'июлем', 'августом', 'сентябрём', 'октябрём', 'ноябрём', 'декабрём'];
+    v.comparisonLabel = v.aName[0].toUpperCase() + v.aName.slice(1) + ' в сравнении с ' + instruments[R.B % 12] + ' ' + (db.y0 + Math.floor(R.B / 12));
+    v.filtersExpanded = s.filtersShown ? 'true' : 'false';
+    v.toggleFilters = () => self.set({ filtersShown: !s.filtersShown });
+    v.calendarYears = v.years.map((year, j) => ({
+      label: year.label,
+      months: v.cells.slice(j * 12, Math.min(j * 12 + 12, db.months)).map((c, i) => {
+        const id = j * 12 + i;
+        return { ...c, current: id === R.A, reference: id === R.B,
+          label: db.ymName(id) + (c.t === '–' ? ', нет данных' : ', отменено ' + c.t + '%') +
+            (id === R.B ? ', месяц для сравнения' : '') };
+      })
+    }));
+    // Не присваиваем положительный статус, если в архиве нет фактического времени.
+    v.records = v.rows.map(row => ({ ...row, hasTime: row.fact !== '—', missing: row.fact === '—',
+      event: row.kind === 'отпр.' ? 'Отправление' : 'Прибытие' }));
     v.ti = {
       ot: U.p0(otA), otSub: v.bShort + ': ' + U.pc(otB), canc: U.p0(cA), cancSub: v.bShort + ': ' + U.pc(cB),
       n: U.ints(R.TA.n), nSub: v.bShort + ': ' + U.ints(R.TB.n), aTitle: v.aShort
@@ -1803,29 +1909,38 @@ class AnalystLogic2 extends AnalystLogic {
     const pk = s.pk || null, items = R.parts.slice(0, 6), mx = Math.max.apply(null, items.map(function (e) { return Math.abs(e.c); }).concat([0.01]));
     v.partsV = items.map(function (e) {
       const on = !!pk && pk.d === R.dim && pk.k === e.key, w = Math.abs(e.c) / mx * 50;
-      return { name: e.name, val: self.sg(e.c, 1), left: (e.c < 0 ? 50 - w : 50).toFixed(2) + '%', width: Math.max(0.6, w).toFixed(2) + '%', color: e.c < 0 ? 'var(--can-ink)' : 'var(--accent)',
+      return { name: partLabel(e), active: on, val: self.sg(e.c, 1), left: (e.c < 0 ? 50 - w : 50).toFixed(2) + '%', width: Math.max(0.6, w).toFixed(2) + '%', color: e.c < 0 ? 'var(--can-ink)' : 'var(--accent)',
         bg: on ? 'var(--sel)' : 'transparent', fw: on ? 600 : 400,
-        pick: function () { self.set({ pk: on ? null : { d: R.dim, k: e.key, name: e.name }, page: 0, dtab: 'all' }); } };
+        pick: function () { self.set({ pk: on ? null : { d: R.dim, k: e.key, name: partLabel(e) }, page: 0, dtab: 'all' }); } };
     });
     v.noParts = items.length === 0;
     v.dimA = this.segItem('Причины', R.dim === 'cause', { dim: 'cause' });
     v.dimB = this.segItem('Перевозчики', R.dim === 'co', { dim: 'co' });
     v.dimC = this.segItem('Дороги', R.dim === 'road', { dim: 'road' });
-    const dt = s.dtab || 'all', late = R.cnt[1] + R.cnt[2];
+    const dt = s.dtab || 'all';
     v.dA = this.segItem('Все ' + U.ints(R.dTotal), dt === 'all', { dtab: 'all', page: 0 });
-    v.dB = this.segItem('Сильно опоздали ' + R.cnt[1], dt === 'crit', { dtab: 'crit', page: 0 });
-    v.dC = this.segItem('Немного ' + R.cnt[2], dt === 'minor', { dtab: 'minor', page: 0 });
-    v.dD = this.segItem('Отменены ' + U.ints(R.cnt[3]), dt === 'cancel', { dtab: 'cancel', page: 0 });
+    v.dB = this.segItem(v.lg.crit + ' · ' + U.ints(R.cnt[1]), dt === 'crit', { dtab: 'crit', page: 0 });
+    v.dC = this.segItem(v.lg.minor + ' · ' + U.ints(R.cnt[2]), dt === 'minor', { dtab: 'minor', page: 0 });
+    v.dD = this.segItem('Отмены ' + U.ints(R.cnt[3]), dt === 'cancel', { dtab: 'cancel', page: 0 });
     const chips = [];
-    if (pk) chips.push({ label: 'Только: ' + pk.name, clear: function () { self.set({ pk: null, page: 0 }); } });
+    if (pk) chips.push({ label: 'Записи · ' + pk.name, clear: function () { self.set({ pk: null, page: 0 }); } });
     v.chips = chips;
     const chipsS = chips.slice();
     if (R.carrier >= 0) chipsS.push({ label: 'Перевозчик: ' + db.comp[R.carrier], clear: function () { self.set({ carrier: null, seg: null, page: 0 }); } });
     if (R.cause >= 0) chipsS.push({ label: 'Причина: ' + self.causeName(R.cause), clear: function () { self.set({ cause: null, page: 0 }); } });
     v.chipsS = chipsS;
-    v.listTitle = 'Рейсы за ' + v.aName + (R.road >= 0 ? ', ' + db.roads[R.road] + ' дорога' : '');
-    v.hasFilters2 = R.road >= 0 || R.carrier >= 0 || R.cause >= 0 || !!pk || R.A !== R.defA || R.B !== R.defB;
-    v.reset2 = function () { self.set({ road: null, carrier: null, cause: null, seg: null, pk: null, A: null, B: null, dtab: null, page: 0 }); };
+    const filters = [R.road >= 0 && v.ddRoad.value, R.carrier >= 0 && v.ddCarrier.value, R.cause >= 0 && v.ddCause.value].filter(Boolean);
+    v.filtersLabel = 'Фильтры' + (filters.length ? ' · ' + filters.length : '');
+    v.filterSummary = filters.join(' · ');
+    v.listFilter = pk && chips[0];
+    v.coverage = R.dim === 'cause' && R.cause < 0 && TA.cancAll
+      ? 'Отмены без указанной причины за ' + v.aShort + ' — ' + v.k.ncCnt + ' из ' + v.k.ncAll + '.' : '';
+    v.listHint = pk ? 'В таблице ниже выбран фильтр «' + pk.name + '».'
+      : v.noParts ? '' : 'Выберите строку, чтобы отфильтровать записи в таблице ниже.';
+    v.otherChips = chipsS.slice(chips.length);
+    v.listTitle = 'Записи за ' + v.aName + (R.road >= 0 ? ', ' + db.roads[R.road] + ' дорога' : '');
+    v.hasFilters2 = R.road >= 0 || R.carrier >= 0 || R.cause >= 0 || !!pk || R.A !== R.defA || R.B !== R.defB || cancelling;
+    v.reset2 = function () { self.set({ road: null, carrier: null, cause: null, seg: null, pk: null, A: null, B: null, metric: null, dtab: null, page: 0 }); };
     return v;
   }
 }
@@ -2240,7 +2355,7 @@ function startApp() {
   var TPL = { head: document.getElementById('tpl-head').content, main: document.getElementById('tpl-main').content, road: document.getElementById('tpl-road').content, analyst: document.getElementById('tpl-analyst').content };
   var LOGIC = { main: MainLogic2, road: RoadLogic2, analyst: AnalystLogic2 }, PROPS = { main: { pageSize: 5 }, road: {}, analyst: { pageSize: 5, defaultDim: 'cause' } }, view = 'simple', tipEl = null, comps = {}, handlers = [], pending = false, hadAf = false;
   var store = { get: function (k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} } };
-  var tab = (location.hash || '').replace('#', ''); if (!LOGIC[tab]) tab = 'main';
+  var tab = (location.hash || '').replace('#', ''); if (!Object.hasOwn(LOGIC, tab)) tab = 'main';
   var theme = store.get('rail-theme') === 'light' ? 'light' : 'dark';
   html.setAttribute('data-theme', theme);
   function schedule() { if (pending) return; pending = true; (window.requestAnimationFrame || setTimeout)(function () { pending = false; draw(); }); }
@@ -2248,12 +2363,12 @@ function startApp() {
   function tabVals(t) {
     var on = t === tab;
     return { cls: on ? 'on' : '', cur: on ? 'true' : 'false', color: on ? 'var(--ink)' : 'var(--ink2)', line: on ? 'var(--accent)' : 'transparent', ic: on ? 'var(--accent)' : 'var(--muted)',
-      pick: function () { if (tab === t) return; var c = comps[tab]; if (c && c.state.open) c.state = Object.assign({}, c.state, { open: null }); tab = t; try { history.replaceState(null, '', '#' + t); } catch (e) {} draw(); window.scrollTo(0, 0); } };
+      pick: function () { if (tab === t) return; var c = comps[tab]; if (c && c.state.open) c.state = Object.assign({}, c.state, { open: null }); tab = t; view = 'simple'; try { history.replaceState(null, '', '#' + t); } catch (e) {} draw(); window.scrollTo(0, 0); } };
   }
   function viewItem(label, key) {
     var on = view === key;
     return { label: label, pressed: on ? 'true' : 'false', bg: on ? 'var(--accent-fill)' : 'var(--panel)', color: on ? 'var(--on-fill)' : 'var(--ink)', fw: on ? 600 : 400,
-      pick: function () { if (view === key) return; var c = comps[tab]; if (c && c.state.open) c.state = Object.assign({}, c.state, { open: null }); view = key; draw(); } };
+      pick: function () { if (view === key) return; var c = comps[tab]; if (c && c.state.open) c.state = Object.assign({}, c.state, { open: null }); view = key; draw(); window.scrollTo(0, 0); var b = root.querySelector('.more-btn'); if (b) b.focus({preventScroll:true}); } };
   }
   function draw() {
     var vals = comp(tab).renderVals();
@@ -2264,7 +2379,7 @@ function startApp() {
       rangeDays: railDB().rangeDays, rangeMonths: railDB().rangeMonths, yearsTxt: railDB().yearsTxt, rangeYears: railDB().rangeYears,
       isSimple: view === 'simple', isDetail: view === 'detail', viewA: viewItem('Главное', 'simple'), viewB: viewItem('Подробно', 'detail') };
     html.style.overflow = vals.mapOpen ? 'hidden' : '';
-    var scope = [appv, vals], out = [], ctx = { handlers: [], path: [] }, i, k;
+    designValues(tab, view, comp(tab), vals); var scope = [appv, vals], out = [], ctx = { handlers: [], path: [] }, i, k;
     k = TPL.head.childNodes; for (i = 0; i < k.length; i++) render(k[i], scope, out, ctx);
     out.push('<div style="position:relative; flex:1; display:flex; flex-direction:column">');
     k = TPL[tab].childNodes; for (i = 0; i < k.length; i++) render(k[i], scope, out, ctx);
@@ -2274,7 +2389,7 @@ function startApp() {
     var sc = [], els = root.querySelectorAll('[data-sk]');
     for (i = 0; i < els.length; i++) sc.push([els[i].getAttribute('data-sk'), els[i].scrollLeft, els[i].scrollTop]);
     if (tipEl) tipEl.style.display = 'none';
-    root.innerHTML = out.join(''); handlers = ctx.handlers;
+    root.innerHTML = out.join(''); handlers = ctx.handlers; mountDashboard(tab, view, vals);
     for (i = 0; i < sc.length; i++) { var e2 = root.querySelector('[data-sk="' + sc[i][0] + '"]'); if (e2) { e2.scrollLeft = sc[i][1]; e2.scrollTop = sc[i][2]; } }
     var af = root.querySelector('[data-af]');
     if (af && !hadAf) { af.focus(); }
@@ -2285,7 +2400,7 @@ function startApp() {
   root.addEventListener('click', function (e) { var el = closest(e.target, 'data-c'); if (el) { var fn = handlers[+el.getAttribute('data-c')]; if (fn) fn(e); } });
   root.addEventListener('input', function (e) { var el = closest(e.target, 'data-i'); if (el) { var fn = handlers[+el.getAttribute('data-i')]; if (fn) fn(e); } });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var c = comps[tab]; if (c && c.state.open) c.setState({ open: null, stQuery: '' }); else if (c && c.state.mapOpen) c.setState({ mapOpen: false }); } });
-  window.addEventListener('hashchange', function () { var t = (location.hash || '').replace('#', ''); if (LOGIC[t] && t !== tab) { tab = t; draw(); } });  // ---------- строка запроса и отчёт: окна поверх страницы
+  window.addEventListener('hashchange', function () { var t = (location.hash || '').replace('#', ''); if (Object.hasOwn(LOGIC, t) && t !== tab) { tab = t; view = 'simple'; draw(); window.scrollTo(0, 0); } });// ---------- строка запроса и отчёт: окна поверх страницы
   var askEl = null, repEl = null, askLast = null, lastFocus = null;
   function ctxNow() {
     var cur = {}; ['main', 'road', 'analyst'].forEach(function (t) { cur[t] = comps[t] ? comps[t].state || {} : {}; });
@@ -2343,45 +2458,7 @@ function startApp() {
   }
   function closeAsk(applied) { if (!askEl) return; askEl.style.display = 'none'; html.style.overflow = ''; if (!applied && lastFocus && lastFocus.focus) lastFocus.focus(); }
 
-  function copyText(t, done) {
-    var ok = function () { done(true); }, fb = function () {
-      var ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
-      var r = false; try { r = document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta); done(r);
-    };
-    try { if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, fb); else fb(); } catch (e) { fb(); }
-  }
-  function openReport() {
-    lastFocus = document.activeElement;
-    var v = comp(tab).renderVals(), r = RailAssist.report(tab, v), text = RailAssist.reportText(r), h = [];
-    h.push('<button type="button" class="modal-bg" data-x="close" aria-label="Закрыть" tabindex="-1"></button><div class="modal-box repbox" role="dialog" aria-modal="true" aria-label="Отчёт">');
-    h.push('<header class="rephead"><div><h2>' + hesc(r.title) + '</h2>' + (r.sub ? '<p>Условия: ' + hesc(r.sub) + '</p>' : '') + '</div>');
-    h.push('<div class="repact"><button type="button" class="btn" data-x="copy"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span>Скопировать</span></button><button type="button" class="btn" data-x="print"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"></path><rect x="6" y="14" width="12" height="8" rx="1"></rect></svg><span>Печать или PDF</span></button>' +
-      '<button type="button" class="btn icon" data-x="close" aria-label="Закрыть"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div></header><div class="repbody">');
-    r.sections.forEach(function (s) {
-      h.push('<section><h3>' + hesc(s.h) + '</h3>');
-      if (s.li.length) { h.push('<ul>'); s.li.forEach(function (l) { h.push('<li>' + hesc(l) + '</li>'); }); h.push('</ul>'); }
-      s.p.forEach(function (p) { h.push('<p>' + hesc(p) + '</p>'); });
-      h.push('</section>');
-    });
-    h.push('<p class="repsrc">Отчёт собран автоматически из данных на экране. Источник: дашборд «Мониторинг пунктуальности».</p></div></div>');
-    repBox();
-    repEl.innerHTML = h.join(''); repEl.setAttribute('data-text', text);
-    repEl.style.display = 'flex'; html.style.overflow = 'hidden';
-    repEl.querySelector('[data-x="copy"]').focus();
-  }
-  function repBox() {
-    if (!repEl) {
-      repEl = document.createElement('div'); repEl.className = 'modal rep'; document.body.appendChild(repEl);
-      repEl.addEventListener('click', function (e) {
-        var b = e.target.closest ? e.target.closest('[data-x]') : null; if (!b) return;
-        var x = b.getAttribute('data-x');
-        if (x === 'close') closeReport();
-        else if (x === 'print') { html.classList.add('printing'); window.print(); setTimeout(function () { html.classList.remove('printing'); }, 300); }
-        else if (x === 'copy') copyText(repEl.getAttribute('data-text'), function (ok) { var sp = b.querySelector('span'); sp.textContent = ok ? 'Скопировано' : 'Не удалось скопировать'; setTimeout(function () { sp.textContent = 'Скопировать'; }, 1800); });
-      });
-    }
-  }
-  function closeReport() { if (!repEl) return; repEl.style.display = 'none'; html.style.overflow = ''; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+  function openReport() { showReport(RailAssist.report(tab, comp(tab).renderVals())); }
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { if (askEl && askEl.style.display === 'flex') { closeAsk(); e.stopImmediatePropagation(); } else if (repEl && repEl.style.display === 'flex') { closeReport(); e.stopImmediatePropagation(); } return; }
     var t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
@@ -2433,6 +2510,637 @@ function startApp() {
     repEl.innerHTML = h.join(''); repEl.style.display = 'flex'; html.style.overflow = 'hidden';
     repEl.querySelector('[data-x="close"].btn').focus();
   }
+function copyText(t, done) {
+  var ok = function () {
+      done(true);
+    },
+    fb = function () {
+      var ta = document.createElement('textarea');
+      ta.value = t;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var r = false;
+      try {
+        r = document.execCommand('copy');
+      } catch (e) {}
+      document.body.removeChild(ta);
+      done(r);
+    };
+  try {
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, fb);
+    else fb();
+  } catch (e) {
+    fb();
+  }
+}
+function showReport(r) {
+  lastFocus = document.activeElement;
+  var text = RailAssist.reportText(r),
+    h = [];
+  h.push(
+    '<button type="button" class="modal-bg" data-x="close" aria-label="Закрыть" tabindex="-1"></button><div class="modal-box repbox" role="dialog" aria-modal="true" aria-label="Отчёт">'
+  );
+  h.push(
+    '<header class="rephead"><div><h2>' +
+      hesc(r.title) +
+      '</h2>' +
+      (r.sub ? '<p>Условия: ' + hesc(r.sub) + '</p>' : '') +
+      '</div>'
+  );
+  h.push(
+    '<div class="repact"><button type="button" class="btn" data-x="copy"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span>Скопировать</span></button><button type="button" class="btn" data-x="print"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"></path><rect x="6" y="14" width="12" height="8" rx="1"></rect></svg><span>Печать или PDF</span></button>' +
+      '<button type="button" class="btn icon" data-x="close" aria-label="Закрыть"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div></header><div class="repbody">'
+  );
+  r.sections.forEach(function (s) {
+    h.push('<section><h3>' + hesc(s.h) + '</h3>');
+    if (s.li.length) {
+      h.push('<ul>');
+      s.li.forEach(function (l) {
+        h.push('<li>' + hesc(l) + '</li>');
+      });
+      h.push('</ul>');
+    }
+    s.p.forEach(function (p) {
+      h.push('<p>' + hesc(p) + '</p>');
+    });
+    h.push('</section>');
+  });
+  h.push(
+    '<p class="repsrc">Отчёт собран автоматически из данных на экране. Источник: дашборд «Мониторинг пунктуальности».</p></div></div>'
+  );
+  repBox();
+  repEl.innerHTML = h.join('');
+  repEl.setAttribute('data-text', text);
+  repEl.style.display = 'flex';
+  html.style.overflow = 'hidden';
+  repEl.querySelector('[data-x="copy"]').focus();
+}
+function repBox() {
+  if (!repEl) {
+    repEl = document.createElement('div');
+    repEl.className = 'modal rep';
+    document.body.appendChild(repEl);
+    repEl.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-x]') : null;
+      if (!b) return;
+      var x = b.getAttribute('data-x');
+      if (x === 'close') closeReport();
+      else if (x === 'print') {
+        html.classList.add('printing');
+        window.print();
+        setTimeout(function () {
+          html.classList.remove('printing');
+        }, 300);
+      } else if (x === 'copy')
+        copyText(repEl.getAttribute('data-text'), function (ok) {
+          var sp = b.querySelector('span');
+          sp.textContent = ok ? 'Скопировано' : 'Не удалось скопировать';
+          setTimeout(function () {
+            sp.textContent = 'Скопировать';
+          }, 1800);
+        });
+    });
+  }
+}
+function closeReport() {
+  if (!repEl) return;
+  repEl.style.display = 'none';
+  html.style.overflow = '';
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+// Семь будущих дат. Каждый прогноз использует только восемь предыдущих
+// одноимённых дней недели. Для ретроспективной проверки используем тот же
+// алгоритм, сдвигая дату прогноза по каждому из последних 28 дней.
+function estimate(v, db) {
+  const end = v.raw.date,
+    names = 'января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split(' ');
+  const sample = (i) => {
+    const a = i >= 0 && i <= end ? v.readDay(i) : null;
+    return a && a.n ? (100 * a.on) / a.n : null;
+  };
+  function predict(day) {
+    const values = Array.from({ length: 8 }, (_, j) => sample(day - 7 * (j + 1))).filter((x) => x != null);
+    return values.length < 4 ? null : values.reduce((sum, n) => sum + n, 0) / values.length;
+  }
+  function point(day, future) {
+    const d = db.dateOf(day);
+    return {
+      day,
+      label: db.fmt(day),
+      short: d.getUTCDate() + ' ' + names[d.getUTCMonth()],
+      value: future ? predict(day) : sample(day),
+      future,
+    };
+  }
+  const history = Array.from({ length: 14 }, (_, k) => end - 13 + k)
+    .filter((i) => i >= 0)
+    .map((i) => point(i, false));
+  const projected = Array.from({ length: 7 }, (_, k) => point(end + 1 + k, true));
+  const errors = [];
+  for (let day = Math.max(0, end - 27); day <= end; day++) {
+    const actual = sample(day),
+      pred = predict(day);
+    if (actual != null && pred != null) errors.push(Math.abs(actual - pred));
+  }
+  return {
+    history,
+    projected,
+    count: errors.length,
+    mae: errors.length ? errors.reduce((a, b) => a + b) / errors.length : null,
+  };
+}
+
+const graphsChosen = {};
+function tabsFor(node, key, names) {
+  const panels = node.querySelectorAll('.visual'),
+    switches = node.querySelectorAll('[data-viz]');
+  function switchTo(i) {
+    node.querySelector('.chart-name').textContent = names[i];
+    panels.forEach((p, j) => (p.hidden = j !== i));
+    switches.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+    graphsChosen[key] = i;
+  }
+  switches.forEach((b, i) => (b.onclick = () => switchTo(i)));
+  switchTo(graphsChosen[key] || 0);
+}
+
+function displayRate(x) {
+  return x == null ? '—' : x.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + '%';
+}
+function gridLine(box, points, legend, sub) {
+  const count = points.length,
+    cut = points.findIndex((q) => q.future),
+    dims = points.flatMap((q) => [q.value, q.alt, q.lo, q.hi]).filter(Number.isFinite);
+  if (!dims.length) {
+    box.innerHTML = '<div class="empty">Нет записей за выбранный период</div>';
+    return;
+  }
+  let bot = Math.max(0, Math.floor((Math.min(...dims) - 3) / 10) * 10),
+    top = Math.min(100, Math.ceil((Math.max(...dims) + 3) / 10) * 10);
+  if (top - bot < 30) {
+    top = Math.min(100, bot + 30);
+    bot = Math.max(0, top - 30);
+  }
+  const steps = top - bot > 50 ? Math.ceil((top - bot) / 20) : (top - bot) / 10;
+  if (top - bot > 50) bot = Math.max(0, top - steps * 20);
+  const xx = (i) => (100 * (i + 0.33)) / (count - 0.34),
+    yy = (n) => ((top - n) * 100) / (top - bot);
+  const x = (i) => +(xx(i) * 10).toFixed(2),
+    y = (n) => +(yy(n) * 2).toFixed(2);
+  const path = (key, start, stop, area = false) => {
+    let str = '',
+      prev = null;
+    for (let i = start; i <= stop; i++) {
+      const n = points[i][key];
+      if (n == null) {
+        prev = null;
+        continue;
+      }
+      if (prev === null) str += 'M' + x(i) + ' ' + y(n);
+      else {
+        const k = (x(i) - x(i - 1)) * 0.29;
+        str += ' C' + (x(i - 1) + k) + ' ' + y(prev) + ' ' + (x(i) - k) + ' ' + y(n) + ' ' + x(i) + ' ' + y(n);
+      }
+      if (area && (i === stop || points[i + 1][key] == null)) {
+        let j = i;
+        while (j > start && points[j - 1][key] != null) j--;
+        str += 'V200 H' + x(j) + 'Z';
+      }
+      prev = n;
+    }
+    return str;
+  };
+  const last = cut > 0 ? cut - 1 : count - 1;
+  const grid = Array.from(
+    { length: steps + 1 },
+    (_, i) =>
+      '<div class="axis-line" style="top:' +
+      (100 * i) / steps +
+      '%"><span>' +
+      Math.round(top - ((top - bot) * i) / steps) +
+      '%</span></div>'
+  ).join('');
+  const svg = (d, cls) => '<path d="' + d + '" class="' + cls + '" vector-effect="non-scaling-stroke"/>';
+  let band = '';
+  if (points.every((p) => p.hi != null && p.lo != null)) {
+    band = svg(
+      'M' +
+        points.map((p, i) => x(i) + ' ' + y(p.hi)).join(' L') +
+        ' L' +
+        points
+          .map((p, i) => x(i) + ' ' + y(p.lo))
+          .reverse()
+          .join(' L') +
+        ' Z',
+      'history-fill'
+    );
+  }
+  const shade = cut > 0 ? '<div class="ahead" style="left:' + xx(last) + '%"></div>' : '';
+  let line =
+    '<svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="tint" x1="0" x2="0" y1="0" y2="1"><stop stop-color="var(--accent)" stop-opacity=".19"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".012"/></linearGradient></defs>' +
+    band +
+    svg(path('value', 0, last, true), 'graph-fill') +
+    svg(path('alt', 0, count - 1), 'second-line') +
+    svg(path('value', 0, last), 'main-line') +
+    (cut > 0 ? svg(path('value', last, count - 1), 'main-line dash') : '') +
+    '</svg>';
+  let html =
+    '<div class="graph-key">' +
+    legend.map(([label, cls]) => '<span><i class="swatch ' + cls + '"></i>' + hesc(label) + '</span>').join('') +
+    '</div><div class="plot-inner">' +
+    grid +
+    shade +
+    line;
+  const focus = points.findIndex((q) => q.focus);
+  points.forEach((p, i) => {
+    const left = xx(i),
+      pos = 'left:' + left + '%;';
+    const small =
+      i === 0 ||
+      i === count - 1 ||
+      i === focus ||
+      (count <= 8
+        ? i % 2 === 0 && i < count - 2
+        : i % (count > 24 ? 5 : 6) === 0 && Math.abs(i - focus) > 3 && count - i > 4);
+    const label =
+      count > 24 ? small : small || count <= 14 || (i % 2 === 0 && Math.abs(i - focus) > 1 && i < count - 2);
+    if (label)
+      html +=
+        '<span class="time-label ' +
+        (small ? 'compact ' : '') +
+        (p.focus ? 'emph' : '') +
+        '" style="' +
+        pos +
+        '">' +
+        hesc(p.label) +
+        '</span>';
+    const tip = p.tip || p.short + ' · ' + (p.future ? 'Прогноз' : 'По журналу') + ' ' + displayRate(p.value);
+    const marker = (n, style) =>
+      n == null ? '' : '<i class="dot-point ' + style + '" style="top:' + yy(n) + '%"></i>';
+    const point =
+      '<span class="dots">' +
+      marker(p.alt, 'alt') +
+      marker(p.value, (p.future ? 'future ' : '') + (p.focus ? 'selected' : '')) +
+      '</span>';
+    html +=
+      '<button type="button" class="hotspot ' +
+      (count > 24 ? 'dense ' : '') +
+      (p.pick ? 'pickable' : '') +
+      '" style="' +
+      pos +
+      'width:' +
+      100 / (count - 0.34) +
+      '%" data-tip="' +
+      hesc(tip) +
+      '" aria-label="' +
+      hesc(tip) +
+      '">' +
+      point +
+      '</button>';
+    if (p.focus && p.value != null)
+      html +=
+        '<span class="tag-num ' +
+        (yy(p.value) > 55 ? 'above' : 'below') +
+        '" style="' +
+        pos +
+        'top:' +
+        yy(p.value) +
+        '%">' +
+        displayRate(p.value) +
+        '</span>';
+  });
+  box.innerHTML = html + '</div>' + (sub ? '<div class="graph-caption">' + sub + '</div>' : '');
+  box.querySelectorAll('.hotspot').forEach((el, i) => {
+    if (points[i].pick) el.onclick = points[i].pick;
+  });
+}
+function mountGraph(tab, v) {
+  const node = root.querySelector('.graphs'),
+    box = node.querySelector('.line-chart');
+  if (tab === 'main') {
+    tabsFor(node, tab, [
+      'Пунктуальность по дням',
+      'Сбои на станциях',
+      'Пунктуальность по дорогам',
+      'Причины отклонений',
+    ]);
+    const m = v.projection,
+      points = [...m.history, ...m.projected];
+    m.history.at(-1).focus = true;
+    const score =
+      m.mae == null
+        ? 'Недостаточно данных для оценки ошибки'
+        : m.mae.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' п.п.';
+    gridLine(
+      box,
+      points,
+      [
+        ['Факт', 'fact'],
+        ['Прогноз на 7 дней', 'projected'],
+      ],
+      ''
+    );
+    const info = node.querySelector('.forecast-info');
+    info.querySelector('.test-error').textContent =
+      m.mae == null
+        ? score
+        : 'Проверка за последние 28 дней. Для каждого дня брали только более ранние данные. Дней с прогнозом и фактом — ' +
+          m.count +
+          '. Средняя абсолютная ошибка — ' +
+          score +
+          '.';
+    info.querySelector('.forecast-grid').innerHTML = m.projected
+      .map((q) => '<div>' + q.label + '<b>' + displayRate(q.value) + '</b></div>')
+      .join('');
+    const small = document.createElement('span');
+    small.textContent = m.mae == null ? score : 'Средняя ошибка за 28 дней · ' + score;
+    info.before(small);
+    const highlight = root.querySelector('.outlook');
+    highlight.tabIndex = 0;
+    highlight.setAttribute('role', 'button');
+    highlight.setAttribute('aria-label', 'Показать расчёт прогноза на семь дней');
+    highlight.onclick = () => {
+      node.querySelector('[data-viz="0"]').click();
+      info.open = !info.open;
+      if (info.open) info.scrollIntoView({ block: 'nearest' });
+    };
+    highlight.onkeydown = (e) => {
+      if (['Enter', ' '].includes(e.key)) {
+        e.preventDefault();
+        highlight.click();
+      }
+    };
+  } else if (tab === 'road') {
+    tabsFor(node, tab, ['Пунктуальность по неделям', 'Место среди дорог', 'Причины отклонений']);
+    const mark = v.weekReadout;
+    const series = v.weekly.map((q, i) => ({
+      label: v.weekPoints[i].week,
+      value: q.road,
+      alt: q.network,
+      lo: q.history?.lo,
+      hi: q.history?.hi,
+      focus: v.weekPoints[i].active === 'true',
+      tip: v.weekPoints[i].label,
+      pick: v.weekPoints[i].pick,
+    }));
+    const keys = [
+      [v.roadName, 'fact'],
+      ['Вся сеть', 'other'],
+    ];
+    if (series.every((q) => q.lo != null)) keys.push(['Диапазон прошлых лет', 'band']);
+    gridLine(
+      box,
+      series,
+      keys,
+      [
+        'Неделя ' + mark.dates,
+        v.roadName + ' ' + mark.road,
+        'Вся сеть ' + mark.network,
+        'Прошлые годы ' + mark.history,
+      ]
+        .map((s) => '<span>' + hesc(s) + '</span>')
+        .join('')
+    );
+  } else {
+    tabsFor(node, tab, ['Пунктуальность по дням', 'Доля отмен по месяцам', 'Что изменило пунктуальность']);
+    const t = v.daily;
+    let points = t.va.map((value, i) => ({
+      label: String(i + 1),
+      value,
+      alt: t.vb[i],
+      focus: t.minimum === i + 1,
+      tip:
+        i +
+        1 +
+        '-е число\n' +
+        v.aShort +
+        ' · ' +
+        displayRate(value) +
+        '\n' +
+        v.bShort +
+        ' · ' +
+        displayRate(t.vb[i]),
+    }));
+    while (points.length > 1 && points.at(-1).value == null && points.at(-1).alt == null) points.pop();
+    gridLine(
+      box,
+      points,
+      [
+        [v.aName, 'fact'],
+        [v.bName, 'other'],
+      ],
+      '<span>' + hesc(v.precisionNote) + '</span>'
+    );
+  }
+}
+
+function designValues(tab, view, c, v) {
+  const db = c.db(),
+    s = c.state,
+    R = v.raw,
+    detail = view === 'detail',
+    pad = (x) => String(x).padStart(2, '0'),
+    range = (h) => pad(h) + ':00–' + pad((h + 1) % 24) + ':00';
+  const fmt = (x) => (x == null ? '—' : x.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + '%');
+  const item = (label, value) => ({ label, value });
+  function flip(n, fn) {
+    return { prev: () => fn(n - 1), next: () => fn(n + 1) };
+  }
+  function sections(names, first) {
+    const cur = s.panel || 0;
+    v.panels = names.map((name, i) => {
+      v['show' + i] = cur === i;
+      return { name, on: String(cur === i), pick: () => c.set({ panel: i }) };
+    });
+    v.panelTitle = cur ? names[cur] : first;
+  }
+  if (tab === 'main') {
+    v.displayPunctuality = R.a0.n ? v.k.ot + '%' : '—';
+    v.displayCancelled = R.a0.n ? v.k.cancP + '%' : '—';
+    v.projection = estimate(v, db);
+    v.nextDate = v.projection.projected[0].short;
+    v.nextScore = displayRate(v.projection.projected[0].value);
+    const rows = v.eventIndices.filter((i) => c.stOf(db.fc[i], db.dl[i]) !== 0);
+    const late = rows
+      .filter((i) => c.stOf(db.fc[i], db.dl[i]) < 3)
+      .sort((a, b) => db.dl[b] - db.dl[a] || db.plan[a] - db.plan[b]);
+    const marked = [...new Set(late.slice(0, 2).map((i) => db.st[i]))];
+    v.featured = marked.map((t, idx) => {
+      const x = db.sx[t],
+        y = db.sy[t],
+        dir = x > 420 ? -1 : 1;
+      let y1 = idx === 0 ? 204 : 54;
+      if (Math.abs(y - y1) < 36) y1 = idx === 0 ? 132 : 115;
+      const offset = idx ? 54 : 40,
+        dy = Math.sign(y1 - y),
+        x1 = x + offset * dir;
+      return {
+        x,
+        y,
+        x1,
+        y1,
+        y2: y1 + 14,
+        align: dir > 0 ? 'start' : 'end',
+        label: db.stName[t],
+        delay: c.dl(db.dl[late.find((j) => db.st[j] === t)]),
+        path:
+          'M' +
+          x +
+          ' ' +
+          (y + 10 * dy) +
+          'V' +
+          (y1 - 3 - dy * 16) +
+          'l' +
+          dir * 16 +
+          ' ' +
+          dy * 16 +
+          'H' +
+          (x1 - 6 * dir),
+      };
+    });
+    v.map.labels.forEach((l) => {
+      l.hot = marked.some((t) => db.stName[t] === l.name) ? 'hot' : '';
+    });
+    if (!detail) return;
+    const max = Math.max(...v.hours.map((h) => h.total)),
+      peaks = v.hours.flatMap((h, j) => (max && h.total === max ? [j] : []));
+    const h = s.hourFocus ?? peaks[0] ?? 0,
+      dt = v.det,
+      pc = (n) => (n / Math.max(1, max)) * 76 + '%',
+      pick = (h) => c.set({ hourFocus: (h + 24) % 24, panel: 0 });
+    v.bins = v.hours.map((x, j) => ({
+      hr: pad(j),
+      tip: x.tip,
+      total: x.total || '',
+      active: String(h === j),
+      cls: peaks.includes(j) ? 'peak' : '',
+      pick: () => pick(j),
+      high: pc(dt.hCrit[j]),
+      low: pc(dt.hMinor[j]),
+      cancel: pc(dt.hCanc[j]),
+    }));
+    v.inspect = {
+      ...flip(h, pick),
+      label: range(h),
+      value: v.hours[h].total,
+      base: 'из ' + v.hourTotals[h],
+      desc: 'Сбои среди рейсов по расписанию',
+      items: [
+        item('Отмены', dt.hCanc[h]),
+        item('Задержки ' + v.lg.crit, dt.hCrit[h]),
+        item('Задержки ' + v.lg.minor, dt.hMinor[h]),
+      ],
+      note: 'Время отправления или прибытия по плану.',
+    };
+    v.hourEvents = rows
+      .filter((i) => db.plan[i] >= 0 && Math.floor(db.plan[i] / 60) % 24 === h)
+      .sort((i, j) => db.plan[i] - db.plan[j])
+      .map((i) => ({
+        time: c.hm(db.plan[i]),
+        train: db.train[i],
+        station: db.stName[db.st[i]],
+        kind: db.kind[i] ? 'Отправление' : 'Прибытие',
+        reason: db.ca[i] ? db.causeShort[db.ca[i] - 1] : 'не указана',
+        status: db.fc[i] === 1 ? 'Отменён' : db.fc[i] === 2 ? 'Отменён частично' : c.dl(db.dl[i]),
+        cls: c.stOf(db.fc[i], db.dl[i]) === 3 ? '' : 'late',
+      }));
+    v.emptyHour = !v.hourEvents.length;
+    sections(['Записи', 'Станции', 'Задержки', '14 дней', 'Типы поездов', 'Перевозчики'], 'Записи · ' + range(h));
+  } else if (tab === 'road') {
+    v.carriersV.forEach((q) => (q.share = q.canc.replace('отменено ', '')));
+    if (!detail) return;
+    const w = v.busiest;
+    const id = s.slotFocus ?? (w ? w.d * 24 + w.h : 0),
+      d = Math.floor(id / 24),
+      h = id % 24,
+      n = R.hwN[id],
+      bad = R.hwBad[id],
+      row = v.whRows[d];
+    const pick = (x) => c.set({ slotFocus: (x + 168) % 168 });
+    v.whRows.forEach((r, j) =>
+      r.cells.forEach((cell, k) => {
+        cell.pick = () => pick(j * 24 + k);
+        cell.active = String(j * 24 + k === id);
+      })
+    );
+    v.inspect = {
+      ...flip(id, pick),
+      label: row.cells[h].tip.split('\n')[0],
+      value: bad,
+      base: 'из ' + n,
+      desc: 'Не вовремя по журналу',
+      items: [
+        item('Доля сбоев', n >= 3 ? fmt((bad / n) * 100) : '—'),
+        item('Вовремя за весь день недели', row.pct),
+        item('Вовремя за период', v.journalValue),
+      ],
+      note: 'Цвет показан для интервалов с тремя рейсами и более.',
+    };
+    sections(
+      ['Причины по неделям', 'Динамика', 'Группы причин', 'Отмены', 'Поезда и станции'],
+      'Причины по неделям'
+    );
+  } else {
+    v.noReason = R.TA.cancAll ? v.k.ncA + '%' : '—';
+    const t = v.daily;
+    v.precisionNote =
+      t.minimum > 0
+        ? 'Минимум за месяц · ' +
+          t.minimum +
+          '-е число (' +
+          v.aName +
+          ') · вовремя ' +
+          t.on[0][t.minimum] +
+          ' из ' +
+          t.volume[0][t.minimum] +
+          ' · ' +
+          fmt(t.va[t.minimum - 1])
+        : t.note;
+    if (!detail) return;
+    const ids = t.strips.map((x) => Math.round((parseFloat(x.sl) * 31) / 100) + 1);
+    const d = ids.includes(s.domFocus) ? s.domFocus : t.minimum > 0 ? t.minimum : ids[0] || 1;
+    const pick = (j) => ids.length && c.set({ domFocus: ids[(j + ids.length) % ids.length] });
+    t.strips.forEach((x, j) => {
+      x.pick = () => pick(j);
+      x.active = String(ids[j] === d);
+    });
+    const x = t.va[d - 1],
+      y = t.vb[d - 1],
+      delta =
+        x == null || y == null
+          ? '—'
+          : (x > y ? '+' : '') + (x - y).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' п.п.';
+    v.inspect = {
+      ...flip(ids.indexOf(d), pick),
+      label: d + '-е число',
+      value: fmt(x),
+      base: v.aName,
+      desc: 'Вовремя по журналу',
+      items: [
+        item(v.bName, fmt(y)),
+        item('Разница', delta),
+        item('Вовремя · ' + v.aShort, t.volume[0][d] ? t.on[0][d] + ' из ' + t.volume[0][d] : '—'),
+        item('Вовремя · ' + v.bShort, t.volume[1][d] ? t.on[1][d] + ' из ' + t.volume[1][d] : '—'),
+      ],
+      note: 'Сравнение одного и того же числа двух месяцев.',
+    };
+    sections(['Дороги', 'Полнота данных', 'История', 'Часы', 'Задержки'], 'Пунктуальность дорог');
+  }
+}
+
+function mountDashboard(tab, view, values) {
+  root.dataset.tab = tab;
+  root.dataset.view = view;
+  root.querySelectorAll('.day-metrics .reading span').forEach((span, i) => {
+    const sign = span.textContent.trim()[0];
+    if (!['+', '−', '-'].includes(sign) || (tab === 'analyst' && i === 2)) return;
+    span.classList.add((sign === '+') === (i === 0) ? 'positive' : 'negative');
+  });
+  if (view === 'simple') mountGraph(tab, values);
+}
 
   tipEl = document.createElement('div'); tipEl.className = 'tip'; tipEl.setAttribute('role', 'tooltip'); document.body.appendChild(tipEl);
   function tipShow(el) {

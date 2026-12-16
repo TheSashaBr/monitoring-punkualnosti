@@ -233,7 +233,7 @@ class Component extends DCLogic {
         tip: d + '-е число\n' + aS + ': ' + (x == null ? 'нет рейсов' : self.n1(x) + '% (' + dyOn[0][d] + ' из ' + dyN[0][d] + ')') + '\n' + bS + ': ' + (y == null ? 'нет рейсов' : self.n1(y) + '% (' + dyOn[1][d] + ' из ' + dyN[1][d] + ')') });
       if (d === 1 || d % 5 === 0) dxl.push({ left: dX(d).toFixed(2) + '%', label: String(d) });
     }
-    const daily = { a: dpa.join(' ') || '0,0', b: dpb.join(' ') || '0,0', strips: dstrips, ticks: dticks, xl: dxl,
+    const daily = { minimum: dworst, on: dyOn, volume: dyN, a: dpa.join(' ') || '0,0', b: dpb.join(' ') || '0,0', strips: dstrips, ticks: dticks, xl: dxl,
       wShow: dworst > 0 ? 'block' : 'none', wLeft: dworst > 0 ? dX(dworst).toFixed(2) + '%' : '0%', wTop: dworst > 0 ? dY(va[dworst - 1]).toFixed(2) + '%' : '0%', wLbl: dworst > 0 ? Math.round(va[dworst - 1]) + '%' : '',
       note: dworst > 0 ? 'Худший день (' + aS + '): ' + dworst + '-е число — вовремя ' + Math.round(va[dworst - 1]) + '% из ' + dyN[0][dworst] + ' рейсов.' : 'По выбранным условиям рейсов нет.', va: va, vb: vb };
 

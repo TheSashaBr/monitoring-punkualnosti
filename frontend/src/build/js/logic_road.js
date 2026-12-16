@@ -119,6 +119,9 @@ class Component extends DCLogic {
     for (let v = lo; v <= hi + 0.01; v += step) ticks.push({ label: String(v), top: ((hi - v) / (hi - lo) * 100).toFixed(2) + '%', color: v === lo ? '#C3CAD1' : '#E6E9EC' });
     const X = function (j) { return (j + 0.5) / NW * 100; }, Y = function (v) { return (hi - v) / (hi - lo) * 100; };
     const pts = function (arr) { const o = []; for (let j = 0; j < NW; j++) if (arr[j] != null) o.push(X(j).toFixed(2) + ',' + Y(arr[j]).toFixed(2)); return o.join(' ') || '0,0'; };
+    // Прерываем линию на неделях без данных.
+    const path = series => series.map((value, j) => value == null ? '' :
+      (j && series[j - 1] != null ? 'L' : 'M') + X(j).toFixed(2) + ',' + Y(value).toFixed(2)).join(' ');
     const dots = [], roadNm = db.roads[road];
     for (let j = 0; j < NW; j++) if (vr[j] != null) dots.push({ left: X(j).toFixed(2) + '%', top: Y(vr[j]).toFixed(2) + '%', tip: 'Неделя с ' + WK[c0 + j] + '\n' + roadNm + ': ' + self.n1(vr[j]) + '%\nВсе дороги: ' + self.n1(vn[j]) + '%' + (wb[j] ? '\nТе же недели в прошлые годы: ' + self.bandTxt(wb[j]) : '') });
     const lastOf = function (arr) { for (let j = NW - 1; j >= 0; j--) if (arr[j] != null) return arr[j]; return null; };
@@ -315,7 +318,10 @@ class Component extends DCLogic {
       trains: trains, noTrains: trains.length === 0, trainsAll: tl.length, isTrains: who === 'train', isStations: who === 'st',
       whoA: this.segItem('Поезда', who === 'train', { who: 'train' }), whoB: this.segItem('Станции', who === 'st', { who: 'st' }),
       whoSub: who === 'train' ? 'Опоздания из всех отметок поезда на станциях дороги.' : 'Число опозданий на станции за период.', sevTip: this.sevTip(sevQ),
-      wbars: wbars, wbarsNote: wbarsNote, whRows: whRows, whHours: whHours, whNote: whNote, groups: groups, groupsNote: groupsNote, noGroups: groups.length === 0, cwRows: cwRows, cwHead: cwHead, noCw: cwRows.length === 0,
+      wbars: wbars, wbarsNote: wbarsNote, busiest: worst, whRows: whRows, whHours: whHours, whNote: whNote, groups: groups, groupsNote: groupsNote, noGroups: groups.length === 0, cwRows: cwRows, cwHead: cwHead, noCw: cwRows.length === 0,
+      // Значения уже рассчитаны для графика. Передаём их без округления в подпись выбранной недели.
+      roadPath: path(vr), networkPath: path(vn),
+      weekly: vr.map((value, j) => ({ road: value, network: vn[j], history: wb[j], end: WKE[c0 + j] })),
       k: k, line: line, ranking: ranking, rticks: rticks, netLeft: otNet == null ? '0%' : pos(otNet), netVal: self.n1(otNet),
       stations: stations, stTotal: db.roadSt[road], stShown: stations.length, noStations: stations.length === 0,
       monthly: monthly, mticks: mticks,

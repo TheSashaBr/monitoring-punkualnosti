@@ -1,0 +1,187 @@
+<sc-if value="{{ anyOpen }}"><button type="button" class="backdrop" aria-label="Закрыть список" onClick="{{ closeAll }}"></button></sc-if>
+<div class="controls road-controls" role="group" aria-label="Дорога и период">
+<div class="ddwrap"><button type="button" class="btn" aria-expanded="{{ ddRoad.exp }}" onClick="{{ ddRoad.toggle }}" style="border-color:{{ ddRoad.border }}"><span class="k">Дорога</span><span class="v">{{ ddRoad.value }}</span>[[ic:chevron-down:14]]</button>
+<sc-if value="{{ ddRoad.open }}">
+<div class="pop" data-sk="pop" style="width:260px">
+<sc-for list="{{ ddRoad.options }}" as="o"><button type="button" class="opt" onClick="{{ o.pick }}" style="background:{{ o.bg }}; font-weight:{{ o.fw }}"><span>{{ o.label }}</span><span class="h">{{ o.hint }}</span></button></sc-for></div></sc-if></div>
+<div class="seg" role="group"><button type="button" aria-pressed="{{ w4.pressed }}" onClick="{{ w4.pick }}" style="background:{{ w4.bg }}; color:{{ w4.color }}; font-weight:{{ w4.fw }}">{{ w4.label }}</button><button type="button" aria-pressed="{{ w8.pressed }}" onClick="{{ w8.pick }}" style="background:{{ w8.bg }}; color:{{ w8.color }}; font-weight:{{ w8.fw }}">{{ w8.label }}</button></div>
+<div class="road-period"><button type="button" class="btn icon" aria-label="На неделю раньше" onClick="{{ prevWeek }}" style="opacity:{{ prevWeekOp }}">[[ic:chevron-left:18]]</button>
+<div class="ddwrap"><button type="button" class="btn" aria-expanded="{{ ddDate.exp }}" onClick="{{ ddDate.toggle }}">[[ic:calendar:16]]<span class="v">{{ periodBtn }}</span>[[ic:chevron-down:14]]</button>
+<sc-if value="{{ ddDate.open }}">
+<div class="pop cal">
+<div class="calyears" role="group" aria-label="Год">
+<sc-for list="{{ ddDate.years }}" as="y"><button type="button" class="yrc" onClick="{{ y.pick }}" style="background:{{ y.bg }}; font-weight:{{ y.fw }}">{{ y.label }}</button></sc-for></div>
+<div class="calhead"><button type="button" class="btn icon sm" aria-label="Предыдущий месяц" onClick="{{ ddDate.prevM }}" style="visibility:{{ ddDate.prevVis }}">[[ic:chevron-left:16]]</button><strong>{{ ddDate.month }}</strong><button type="button" class="btn icon sm" aria-label="Следующий месяц" onClick="{{ ddDate.nextM }}" style="visibility:{{ ddDate.nextVis }}">[[ic:chevron-right:16]]</button></div>
+<div class="calgrid wd"><span>пн</span><span>вт</span><span>ср</span><span>чт</span><span>пт</span><span>сб</span><span>вс</span></div>
+<div class="calgrid">
+<sc-for list="{{ ddDate.days }}" as="d"><span style="visibility:{{ d.vis }}"><button type="button" class="day" onClick="{{ d.pick }}" style="background:{{ d.bg }}; color:{{ d.color }}; font-weight:{{ d.fw }}">{{ d.label }}</button></span></sc-for></div><p class="calnote">Выберите любой день — период закончится воскресеньем этой недели. Даты в архиве: {{ rangeDays }}.</p></div></sc-if></div><button type="button" class="btn icon" aria-label="На неделю позже" onClick="{{ nextWeek }}" style="opacity:{{ nextWeekOp }}">[[ic:chevron-right:18]]</button></div>
+<sc-if value="{{ isDetail }}">
+<button type="button" class="btn road-toggle" aria-controls="road-filters" aria-expanded="{{ filtersExpanded }}" onClick="{{ toggleFilters }}">[[ic:sliders-horizontal:16]]{{ filtersLabel }}</button>
+<div id="road-filters">
+<div class="ddwrap"><button type="button" class="btn" aria-expanded="{{ ddCarrier.exp }}" onClick="{{ ddCarrier.toggle }}" style="border-color:{{ ddCarrier.border }}"><span class="k">Перевозчик</span><span class="v">{{ ddCarrier.value }}</span>[[ic:chevron-down:14]]</button>
+<sc-if value="{{ ddCarrier.open }}">
+<div class="pop" data-sk="pop" style="width:320px">
+<sc-for list="{{ ddCarrier.options }}" as="o"><button type="button" class="opt" onClick="{{ o.pick }}" style="background:{{ o.bg }}; font-weight:{{ o.fw }}"><span>{{ o.label }}</span><span class="h">{{ o.hint }}</span></button></sc-for></div></sc-if></div>
+<div class="ddwrap"><button type="button" class="btn" aria-expanded="{{ ddCause.exp }}" onClick="{{ ddCause.toggle }}" style="border-color:{{ ddCause.border }}"><span class="k">Причина</span><span class="v">{{ ddCause.value }}</span>[[ic:chevron-down:14]]</button>
+<sc-if value="{{ ddCause.open }}">
+<div class="pop" data-sk="pop" style="width:290px">
+<sc-for list="{{ ddCause.options }}" as="o"><button type="button" class="opt" onClick="{{ o.pick }}" style="background:{{ o.bg }}; font-weight:{{ o.fw }}"><span>{{ o.label }}</span><span class="h">{{ o.hint }}</span></button></sc-for></div></sc-if></div>
+<div class="ddwrap"><button type="button" class="btn" aria-expanded="{{ ddType.exp }}" onClick="{{ ddType.toggle }}" style="border-color:{{ ddType.border }}"><span class="k">Поезда</span><span class="v">{{ ddType.value }}</span>[[ic:chevron-down:14]]</button>
+<sc-if value="{{ ddType.open }}">
+<div class="pop" data-sk="pop" style="width:230px">
+<sc-for list="{{ ddType.options }}" as="o"><button type="button" class="opt" onClick="{{ o.pick }}" style="background:{{ o.bg }}; font-weight:{{ o.fw }}"><span>{{ o.label }}</span><span class="h">{{ o.hint }}</span></button></sc-for></div></sc-if></div>
+<sc-if value="{{ hasFilters }}"><button type="button" class="btn ghost" onClick="{{ reset }}">[[ic:rotate-ccw:16]]Сбросить</button></sc-if></div>
+<sc-if value="{{ hasFilters }}"><span class="road-selection">{{ filterSummary }}</span></sc-if></sc-if>
+<sc-if value="{{ isSimple }}">
+<sc-if value="{{ hasFilters }}">
+<div class="road-chips">
+<sc-for list="{{ chips }}" as="c"><button type="button" class="fchip" onClick="{{ c.clear }}" title="Убрать фильтр"><span>{{ c.label }}</span>[[ic:x:14]]</button></sc-for>
+<sc-if value="{{ hasFilters }}"><button type="button" class="btn ghost" onClick="{{ reset }}">[[ic:rotate-ccw:16]]Сбросить</button></sc-if></div></sc-if></sc-if>
+<div class="more-switch">
+<sc-if value="{{ isSimple }}"><button type="button" class="more-btn" onClick="{{ viewB.pick }}">Подробнее [[ic:arrow-right:18]]</button></sc-if>
+<sc-if value="{{ isDetail }}"><button type="button" class="more-btn back" onClick="{{ viewA.pick }}">[[ic:arrow-left:18]]К сводке</button></sc-if></div></div><main class="road-view">
+<section class="card day-overview" aria-label="{{ roadName }}, {{ periodBtn }}">
+<div class="day-metrics">
+<div class="day-metric">
+<h2>Вовремя по журналу</h2>
+<div class="reading"><strong>{{ journalValue }}</strong><span>{{ k.otPrev }}</span></div>
+<p><span class="road-ref">По сети {{ networkValue }}</span><span class="road-ref">Ранее {{ previousValue }}</span></p>
+<sc-if value="{{ isDetail }}">
+<sc-if value="{{ ti.hasOtX }}">
+<div class="t-x" data-tip="{{ ti.otXTip }}">{{ ti.otX }}</div></sc-if></sc-if>
+</div>
+<div class="day-metric">
+<h2>Место среди дорог</h2>
+<div class="reading"><strong>{{ ti.rank }}</strong><span>из {{ raw.rankOf }}</span></div>
+<p>{{ previousRank }}</p>
+</div>
+<div class="day-metric">
+<h2>Отменено</h2>
+<div class="reading"><strong>{{ cancelledValue }}</strong><span>{{ k.cancPrev }}</span></div>
+<p>{{ cancelCount }} · по сети {{ networkCancelled }}</p>
+<sc-if value="{{ isDetail }}"><p>Ранее {{ previousCancelled }}</p>
+<sc-if value="{{ ti.hasCancX }}">
+<div class="t-x" data-tip="{{ ti.cancXTip }}">{{ ti.cancX }}</div></sc-if></sc-if>
+</div>
+<div class="day-metric "><h2>Записи на станциях</h2>
+<div class="reading"><strong>{{ k.n }}</strong></div><p>{{ weeksN }} нед. · {{ roadName }}</p></div></div>
+</section>
+<sc-if value="{{ isSimple }}">
+<div class="card graphs">
+<div class="plot-top"><h2 class="chart-name"></h2>
+<div class="seg chart-tabs" role="group" aria-label="График"><button type="button" aria-pressed="true" data-viz="0">По неделям</button><button type="button" aria-pressed="false" data-viz="1">Рейтинг дорог</button><button type="button" aria-pressed="false" data-viz="2">Причины</button></div></div>
+<div class="visual" >
+<div class="line-chart"></div></div>
+<div class="visual" hidden>
+<section class="card road-ranking">
+<header><h2>Рейтинг дорог</h2><p>{{ rankIntro }}</p></header>
+<div class="list rank-list" id="rank-list" data-sk="ranks-{{ rankExpanded }}" data-expanded="{{ rankExpanded }}">
+<sc-for list="{{ rankRows }}" as="r"><button type="button" class="row" onClick="{{ r.pick }}" aria-pressed="{{ r.me }}" title="{{ r.tip }}">
+<span class="rank-pos">{{ r.pos }}</span><span class="nm">{{ r.name }}</span><span class="track"><span class="fill" style="width:{{ r.v }}%"></span></span><span class="num">{{ r.val }}%</span></button></sc-for>
+</div>
+<sc-if value="{{ noRanking }}"><p class="empty">В сети нет записей по выбранным условиям</p></sc-if>
+<sc-if value="{{ moreRanks }}"><button type="button" class="link rank-toggle" onClick="{{ toggleRanks }}" aria-controls="rank-list" aria-expanded="{{ rankExpanded }}">{{ ranksLabel }} [[ic:chevron-down:16]]</button></sc-if>
+</section></div>
+<div class="visual" hidden>
+<div class="road-breakdown">
+<section class="card" style="flex:5 1 380px">
+<header><h2>Причины отклонений</h2><p>Число записей и средняя задержка</p></header>
+<div class="list">
+<sc-for list="{{ causesV }}" as="c"><button type="button" class="row c4" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}" title="{{ c.full }}" style="background:{{ c.bg }}; font-weight:{{ c.fw }}"><span class="nm">{{ c.name }}</span><span class="track"><span class="fill mute" style="width:{{ c.w }}"></span></span><span class="num wide">{{ c.times }}</span><span class="avg">
+<sc-if value="{{ c.isCrit }}"><span class="chip crit">{{ c.avg }} мин</span></sc-if>
+<sc-if value="{{ c.isMinor }}"><span class="chip minor">{{ c.avg }} мин</span></sc-if>
+<sc-if value="{{ c.isPlain }}">{{ c.avg }} мин</sc-if></span></button></sc-for></div>
+<sc-if value="{{ noCauses }}"><p class="empty">За этот период причин не указано</p></sc-if>
+</section></div></div></div>
+<section class="card companies">
+<header class="split">
+<div><h2>Показатели перевозчиков</h2><p>{{ roadName }} железная дорога · {{ periodBtn }}</p></div></header>
+<div class="company-line captions"><span>Перевозчик</span><span>Рейсы</span><span>Вовремя по журналу</span><span>Отменено</span><span></span></div>
+<sc-for list="{{ carriersV }}" as="u"><button type="button" title="{{ u.tip }}" class="company-line" aria-pressed="{{ u.on }}" onClick="{{ u.pick }}"><b>{{ u.name }}</b><span>{{ u.n }}</span>
+<div><span class="track"><span class="fill" style="width:{{ u.w }}"></span></span><b>{{ u.pct }}</b></div><span>{{ u.share }}</span>[[ic:chevron-right:16]]</button></sc-for>
+<sc-if value="{{ noCarriers }}"><p class="empty">Нет записей по перевозчикам</p></sc-if>
+</section>
+<div class="day-explain">[[ic:info:16]]<div><span>{{ previousPeriod }}</span><span>{{ scopeNote }}</span></div><button type="button" class="link" onClick="{{ openMethod }}">Методика</button></div>
+</sc-if>
+<sc-if value="{{ isDetail }}">
+<div class="scene">
+<section class="card focus-heat" style="flex:1 1 380px">
+<header><h2>В какие часы и дни чаще сбои</h2><p>Чем ярче ячейка, тем выше доля сбоев</p></header>
+<div class="wh" role="group" aria-label="Доля рейсов не вовремя по дням недели и часам"><span></span>
+<sc-for list="{{ whHours }}" as="h"><span class="whh">{{ h.label }}</span></sc-for><span class="whh r">вовремя</span>
+<sc-for list="{{ whRows }}" as="r"><span class="wl">{{ r.label }}</span>
+<sc-for list="{{ r.cells }}" as="c"><button class="wc" type="button" aria-label="{{ c.tip }}" aria-pressed="{{ c.active }}" title="{{ c.tip }}" onClick="{{ c.pick }}" style="background:{{ c.bg }}"></button></sc-for><span class="wp" data-tip="{{ r.tip }}">{{ r.pct }}</span></sc-for></div>
+<div class="legend hl"><span class="mut">не вовремя:</span><span><i class="hsw" style="background:var(--h0)"></i>до 15%</span><span><i class="hsw" style="background:var(--h1)"></i>15–25</span><span><i class="hsw" style="background:var(--h2)"></i>25–35</span><span><i class="hsw" style="background:var(--h3)"></i>35–45</span><span><i class="hsw" style="background:var(--h4)"></i>45–55</span><span><i class="hsw" style="background:var(--h5)"></i>55–70</span><span><i class="hsw" style="background:var(--h6)"></i>от 70%</span></div>
+</section>
+<section class="card inspector" aria-live="polite">
+ <div class="inspect-top"><h2>{{ inspect.label }}</h2>
+<div class="flip"><button type="button" class="btn icon sm" aria-label="Предыдущий интервал" onClick="{{ inspect.prev }}">[[ic:chevron-left:16]]</button><button type="button" class="btn icon sm" aria-label="Следующий интервал" onClick="{{ inspect.next }}">[[ic:chevron-right:16]]</button></div></div>
+ <div class="focus-num">{{ inspect.value }} <span>{{ inspect.base }}</span></div><p>{{ inspect.desc }}</p>
+ <div class="inspect-list">
+<sc-for list="{{ inspect.items }}" as="u">
+<div><span>{{ u.label }}</span><b>{{ u.value }}</b></div></sc-for></div>
+ <p>{{ inspect.note }}</p>
+</section></div>
+<section class="card drill">
+<div class="drill-top"><h2>{{ panelTitle }}</h2>
+<div class="seg" role="group" aria-label="Детализация">
+<sc-for list="{{ panels }}" as="u"><button type="button" aria-pressed="{{ u.on }}" onClick="{{ u.pick }}">{{ u.name }}</button></sc-for></div></div>
+<sc-if value="{{ show0 }}">
+<section class="card inner" style="flex:5 1 440px">
+<header><h2>Причины по неделям</h2><p>Число записей за неделю. Нажмите на причину для фильтрации</p></header>
+<div class="cwbox" style="--week-count:{{ weeksN }}">
+<div class="cw" style="grid-template-columns:minmax(130px,36%) repeat({{ weeksN }},minmax(0,1fr)) 38px"><span></span>
+<sc-for list="{{ cwHead }}" as="h"><span class="cwh">{{ h.label }}</span></sc-for><span class="cwh r">всего</span>
+<sc-for list="{{ cwRows }}" as="r"><button type="button" class="cwn" onClick="{{ r.pick }}" title="{{ r.full }}" style="background:{{ r.bg }}; font-weight:{{ r.fw }}">{{ r.name }}</button>
+<sc-for list="{{ r.cells }}" as="c"><span class="cwc" data-tip="{{ c.tip }}" style="background:{{ c.bg }}; color:{{ c.fg }}">{{ c.t }}</span></sc-for><span class="cwt">{{ r.total }}</span></sc-for></div></div>
+<sc-if value="{{ noCw }}"><p class="empty">За этот период причин не записано.</p></sc-if>
+</section></sc-if>
+<sc-if value="{{ show1 }}">
+<section class="card inner" style="flex:1 1 380px">
+<header><h2>Опоздания по неделям</h2><p>Дата под столбцом — начало недели</p></header>
+<div class="bars wide" role="img" aria-label="Число опозданий по неделям">
+<sc-for list="{{ wbars }}" as="b"><span class="bcol" data-tip="{{ b.tip }}"><b>{{ b.top }}</b><i class="s-crit" style="height:{{ b.hC }}; display:{{ b.dC }}"></i><i class="s-minor" style="height:{{ b.hM }}; display:{{ b.dM }}"></i></span></sc-for></div>
+<div class="bax">
+<sc-for list="{{ wbars }}" as="b"><span>{{ b.week }}</span></sc-for></div>
+<div class="legend"><span><i class="sq crit"></i>сильное, больше {{ raw.hi }} мин</span><span><i class="sq minor"></i>небольшое, {{ lg.minor }}</span></div>
+<p class="note" data-tip="{{ sevTip }}">{{ wbarsNote }}</p>
+</section></sc-if>
+<sc-if value="{{ show2 }}">
+<section class="card inner" style="flex:1 1 380px">
+<header><h2>Группы причин</h2><p>Полоса — дорога, черта — среднее по сети</p></header>
+<div class="list">
+<sc-for list="{{ groups }}" as="g">
+<div class="row c4g" data-tip="{{ g.tip }}"><span class="nm">{{ g.name }}</span><span class="track mk"><span class="fill" style="width:{{ g.w }}"></span><span class="mark" style="left:{{ g.mark }}; display:{{ g.markShow }}"></span></span><span class="num">{{ g.pct }}</span><span class="avg mut">{{ g.sub }}</span></div></sc-for></div>
+<sc-if value="{{ noGroups }}"><p class="empty">За этот период причин не записано.</p></sc-if>
+<p class="note">{{ groupsNote }}</p>
+</section></sc-if>
+<sc-if value="{{ show3 }}">
+<section class="card inner" style="flex:3 1 320px">
+<header><h2>Отмены по месяцам</h2><p>Столбец — доля отмен на дороге, черта — по сети</p></header>
+<div class="mb" role="img" aria-label="Процент отменённых рейсов по месяцам">
+<sc-for list="{{ mticks }}" as="t">
+<div class="mtick" style="bottom:{{ t.bottom }}"><span>{{ t.label }}</span></div></sc-for>
+<sc-for list="{{ monthly }}" as="m"><span class="mcol" data-tip="{{ m.tip }}" style="left:{{ m.left }}"><i style="height:{{ m.h }}"></i><u style="bottom:{{ m.nb }}; display:{{ m.dn }}"></u><b style="bottom:{{ m.lb }}">{{ m.val }}</b></span></sc-for></div>
+<div class="mbx">
+<sc-for list="{{ monthly }}" as="m"><span style="left:{{ m.left }}">{{ m.label }}<br>{{ m.year }}</span></sc-for></div>
+</section></sc-if>
+<sc-if value="{{ show4 }}">
+<section class="card inner" style="flex:4 1 330px">
+<header>
+<div class="split"><h2>Кто опаздывал чаще</h2>
+<div class="tools">
+<div class="seg" role="group"><button type="button" aria-pressed="{{ whoA.pressed }}" onClick="{{ whoA.pick }}" style="background:{{ whoA.bg }}; color:{{ whoA.color }}; font-weight:{{ whoA.fw }}">{{ whoA.label }}</button><button type="button" aria-pressed="{{ whoB.pressed }}" onClick="{{ whoB.pick }}" style="background:{{ whoB.bg }}; color:{{ whoB.color }}; font-weight:{{ whoB.fw }}">{{ whoB.label }}</button></div></div></div><p>{{ whoSub }}</p></header>
+<sc-if value="{{ isTrains }}">
+<div class="list">
+<sc-for list="{{ trains }}" as="t">
+<div class="row c3t" data-tip="{{ t.tip }}"><span class="nm">{{ t.name }} <em>{{ t.kind }}</em></span><span class="stack"><i class="s-crit" style="width:{{ t.wC }}; display:{{ t.dC }}"></i><i class="s-minor" style="width:{{ t.wM }}; display:{{ t.dM }}"></i></span><span class="num wide">{{ t.total }}</span></div></sc-for></div>
+<sc-if value="{{ noTrains }}"><p class="empty">За этот период опозданий нет.</p></sc-if></sc-if>
+<sc-if value="{{ isStations }}">
+<div class="list">
+<sc-for list="{{ stations }}" as="s">
+<div class="row c3s" data-tip="{{ s.tip }}"><span class="nm">{{ s.name }}</span><span class="stack"><i class="s-crit" style="width:{{ s.wC }}; display:{{ s.dC }}"></i><i class="s-minor" style="width:{{ s.wM }}; display:{{ s.dM }}"></i></span><span class="num">{{ s.total }}</span></div></sc-for></div>
+<sc-if value="{{ noStations }}"><p class="empty">На станциях дороги рейсов нет.</p></sc-if></sc-if>
+</section></sc-if>
+</section>
+<div class="day-explain">[[ic:info:16]]<div><span>{{ previousPeriod }}</span><span>{{ scopeNote }}</span></div><button type="button" class="link" onClick="{{ openMethod }}">Методика</button></div>
+</sc-if></main><footer class="foot"><span>{{ dataLine }}</span><button type="button" class="link" onClick="{{ openMethod }}">[[ic:info:15]]Как считаются показатели</button></footer>

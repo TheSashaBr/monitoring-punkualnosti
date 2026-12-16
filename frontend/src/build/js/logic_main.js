@@ -213,6 +213,12 @@ class Component extends DCLogic {
     const late = [];
     for (let j = 0; j < trips.length; j++) { const q = sto(trips[j]); if (q === 1 || q === 2) { if (dlOk(trips[j])) { nDelay++; nAllF++; } late.push(trips[j]); } else { if (q === 3) nCancel++; nAllF++; } }
     late.sort(function (a, b) { return db.dl[b] - db.dl[a] || db.plan[a] - db.plan[b]; });
+    // Обе группы строятся независимо. Для пояснения считаем их пересечение.
+    const overlap = late.filter(i => db.ca[i] === 0 && db.fc[i] === 0).length;
+    const peak = late.length ? {
+      station: db.stName[db.st[late[0]]], delay: self.dl(db.dl[late[0]]),
+      pick: function () { self.set({ station: db.st[late[0]], tab: 'delay', page: 0 }); }
+    } : null;
     const topLate = late.slice(0, 5).map(function (i) { const c = db.ca[i]; return { train: String(db.train[i]), station: db.stName[db.st[i]], road: db.roads[db.stRoad[db.st[i]]], delay: self.dl(db.dl[i]).replace('+', ''), cause: c ? db.causeShort[c - 1] : 'не указана' }; });
     const list = trips.filter(function (i) { const q = sto(i), isL = q === 1 || q === 2; if (isL && !dlOk(i)) return false; return tab === 'all' ? true : tab === 'cancel' ? q === 3 : isL; });
     const ord = [2, 0, 1, 3];
@@ -259,13 +265,13 @@ class Component extends DCLogic {
     if (base.length >= 3 && T0.n >= 20) {
       // отмены
       const cs = self.band(base.map(function (b) { return b.n ? b.canc / b.n * 100 : null; })), cp = T0.canc / T0.n * 100;
-      if (cs && cp >= cs.hi + 10) att.push({ kind: 'canc', sev: cp - cs.hi, main: 'Отменено ' + Math.round(cp) + '% рейсов', usual: 'обычно по ' + wdP + ' ' + self.bandTxt(cs), tip: 'Отменено ' + T0.canc + ' из ' + T0.n + ' рейсов' + (road >= 0 ? ' на дороге' : '') + '\nОбычно по ' + wdP + ' (8 недель): ' + self.bandTxt(cs) });
+      if (cs && cp >= cs.hi + 10) att.push({ kind: 'canc', sev: cp - cs.hi, main: 'Доля отмен — ' + Math.round(cp) + '%', usual: 'обычно по ' + wdP + ' ' + self.bandTxt(cs), tip: 'Отменено ' + T0.canc + ' из ' + T0.n + ' рейсов' + (road >= 0 ? ' на дороге' : '') + '\nОбычно по ' + wdP + ' (8 недель): ' + self.bandTxt(cs) });
       // дороги
       const ra = [];
       for (let r = 0; r < NR; r++) {
         if (T0.rN[r] < 10) continue;
         const b = self.band(base.map(function (x) { return x.rN[r] >= 5 ? x.rOn[r] / x.rN[r] * 100 : null; })), p = T0.rOn[r] / T0.rN[r] * 100;
-        if (b && p <= b.lo - 15) ra.push({ kind: 'road', sev: b.lo - p, id: r, main: db.roads[r] + ': вовремя ' + Math.round(p) + '%', usual: 'дорога; обычно ' + self.bandTxt(b),
+        if (b && p <= b.lo - 15) ra.push({ kind: 'road', sev: b.lo - p, id: r, main: db.roads[r] + ': вовремя ' + Math.round(p) + '%', usual: 'обычно ' + self.bandTxt(b),
           tip: db.roads[r] + ' дорога\nВовремя: ' + T0.rOn[r] + ' из ' + T0.rN[r] + ' рейсов\nОбычно по ' + wdP + ' (8 недель): ' + self.bandTxt(b) + '\nНажмите, чтобы оставить только эту дорогу' });
       }
       ra.sort(function (a, b) { return b.sev - a.sev; });
@@ -419,10 +425,10 @@ class Component extends DCLogic {
       ddCause: this.ddModel('cause', this.causeName(cause), cause >= 0, this.causeOptions(cause, cCnt)),
       ddType: this.ddModel('ttype', ttype < 0 ? 'Все' : TGN[ttype], ttype >= 0, tyo),
       ddCo: this.ddModel('carrier', carrier < 0 ? 'Все' : db.comp[carrier], carrier >= 0, koo),
-      hasFilters: road >= 0 || station >= 0 || cause >= 0 || ttype >= 0 || carrier >= 0 || minDl > 0, chips: chips, chipsD: chipsD, repChips: repChips, topLate: topLate,
+      hasFilters: road >= 0 || station >= 0 || cause >= 0 || ttype >= 0 || carrier >= 0 || minDl > 0, chips: chips, chipsD: chipsD, repChips: repChips, topLate: topLate, overlap: overlap, peak: peak,
       reset: function () { self.set({ road: null, station: null, cause: null, ttype: null, carrier: null, minDl: null, page: 0 }); },
-      attention: attention, hasAtt: attention.length > 0, noAtt: attention.length === 0, attNote: attNote, attSub: 'Сравнение с тем же днём недели за 8 прошлых недель',
-      hours: hours, hoursNote: hoursNote, trend: trend, ladder: ladder, ladderNote: ladderNote, ladderSub: ladderSub, types: types, kinds: kinds, coDay: coDay, noCoDay: coDay.length === 0,
+      attention: attention, hasAtt: attention.length > 0, noAtt: attention.length === 0, attNote: attNote, attSub: 'Тот же день недели за 8 недель',
+      readDay: agg, hourTotals: hN, eventIndices: trips, hours: hours, hoursNote: hoursNote, trend: trend, ladder: ladder, ladderNote: ladderNote, ladderSub: ladderSub, types: types, kinds: kinds, coDay: coDay, noCoDay: coDay.length === 0,
       xm: { known: knownN, crit: critAll, full: cFull, part: cPart, q: sevQ }, sevTip: this.sevTip(sevQ),
       det: { lad: lad, lost: lost, hCrit: Array.from(hCrit), hMinor: Array.from(hMinor), hCanc: Array.from(hCanc) },
       mapOpen: mapOpen, openMap: function () { self.set({ mapOpen: true }); }, closeMap: function () { self.set({ mapOpen: false }); },

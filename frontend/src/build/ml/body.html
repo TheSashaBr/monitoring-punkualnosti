@@ -1,14 +1,92 @@
-<main class="ml-main">
-<div class="ml-heading"><div><h1>Причины отмен</h1><p id="coverage" role="status">Загрузка прогнозов…</p></div><a class="btn" download="train.py" id="source">Скачать код обучения (.py)</a></div>
-<section hidden class="card"><header><h2>Как часто модель верно определяла причину</h2><p id="period">Сравнение с известными причинами в текущей базе для подтверждённых отмен на станции. Для пропусков правильность подсказки неизвестна.</p></header>
-<div class="ml-stats"><div><small>Верных ответов</small><strong id="correct"></strong></div><div><small>Доля совпадений с известной причиной</small><strong id="accuracy"></strong></div><div><small>Верных среди подсказок, прошедших отбор</small><strong id="selected"></strong></div></div>
-</section>
-<section hidden class="card"><header><h2>Отмены по станциям</h2><p>Каждая строка — станционная запись полностью или частично отменённого рейса. Модель предлагает причину пропуска при подтверждённой отмене на станции, если прогноз прошёл порог уверенности. Названия сопоставляются с вашим справочником причин. Если справочник пуст, показываются категории модели.</p></header>
-<div class="ml-filters">
-<label>Год<select id="year"></select></label><label>Месяц<select id="month"></select></label><label>Число<select id="day"></select></label>
-<label>Номер поезда<input id="train" type="search" inputmode="numeric" placeholder="Например, 1016"></label>
-<label>Откуда известна причина<select id="kind"><option value="">Все записи</option><option value="guess">Прогноз модели</option><option value="fact">Известная причина</option><option value="empty">Недостаточно данных</option><option value="auto">Автоматическая запись</option></select></label>
-<button class="btn" id="reset">Сбросить</button></div>
-<div class="ml-table" tabindex="0" role="region" aria-label="Таблица отмен, горизонтальная прокрутка"><table><thead><tr><th>Дата</th><th>Поезд</th><th>Станция</th><th>Отмена рейса</th><th>Причина</th><th>Откуда известна причина</th><th title="Модель оценивает риск по месяцу и дню недели. Уверенность в причине отмены рассчитывается отдельно.">Риск отмены рейса</th></tr></thead><tbody id="rows"></tbody></table></div>
-<div class="ml-pages"><span role="status" id="count"></span><div><button class="btn" id="prev">Назад</button> <button class="btn" id="next">Вперёд</button></div></div></section>
-</main>
+<p id="load-status" role="status">Загрузка прогнозов…</p>
+<div id="ml-screen" hidden>
+  <div class="controls archive-controls">
+    <div>[[ic:calendar:16]]<span id="archiveRange">Архив отмен</span></div>
+    <div class="more-switch">
+      <button type="button" class="more-btn" id="ml-more">Подробнее [[ic:arrow-right:18]]</button>
+      <button type="button" class="more-btn back" id="ml-back">[[ic:arrow-left:18]]К сводке</button>
+    </div>
+  </div>
+  <main class="ml-main">
+    <section class="card day-overview" aria-label="Результаты проверки модели">
+      <div class="day-metrics">
+        <div class="day-metric"><h2>Записи об отменах</h2><div class="reading"><strong id="archiveSize"></strong></div><p id="archiveSpan"></p></div>
+        <div class="day-metric"><h2>Точность прогноза</h2><div class="reading"><strong id="accuracy"></strong></div><p id="correct"></p></div>
+        <div class="day-metric"><h2>Точность после отбора</h2><div class="reading"><strong id="selected"></strong></div><p id="acceptedCount"></p></div>
+        <div class="day-metric"><h2>Подсказки модели</h2><div class="reading"><strong id="suggested"></strong></div><p>Для пропущенных причин</p></div>
+      </div>
+    </section>
+    <div class="ml-summary">
+      <section class="card graphs">
+        <div class="plot-top">
+          <h2 class="chart-name"></h2>
+          <div class="seg chart-tabs" role="group" aria-label="График">
+            <button type="button" data-viz="0">По времени</button>
+            <button type="button" data-viz="1">Проверка прогнозов</button>
+          </div>
+        </div>
+        <div class="visual"><div class="volume-chart"></div></div>
+        <div class="visual" hidden>
+          <section class="card audit-matrix">
+            <header class="split"><h2>Проверка прогнозов</h2><p id="matrixScale"></p></header>
+            <div id="matrix" role="img"></div><div class="legend" id="matrixLegend"></div>
+          </section>
+        </div>
+      </section>
+    </div>
+    <div class="ml-insights">
+      <div class="scene">
+        <section class="card ml-options"><header><h2>Точность определения причины</h2><p>Выберите вариант для проверки</p></header><div id="modelOptions"></div></section>
+        <section class="card inspector" id="modelRead" aria-live="polite"></section>
+      </div>
+    </div>
+  <section class="card ml-log" aria-labelledby="archive-title">
+    <header class="split">
+      <div><h2 id="archive-title">Отмены по станциям</h2>
+      <p>Одна строка — отмена на одной станции. Прогнозы для пропущенных причин требуют проверки.</p></div>
+      <div class="pager">
+        <span role="status" id="count"></span>
+        <button type="button" class="btn icon sm" id="prev" aria-label="Предыдущая страница"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><path d="m15 18-6-6 6-6"></path></svg></button>
+        <button type="button" class="btn icon sm" id="next" aria-label="Следующая страница"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><path d="m9 18 6-6-6-6"></path></svg></button>
+      </div>
+    </header>
+    <div class="ml-filters" role="group" aria-label="Фильтры записей">
+      <div class="ml-date">
+        <label>Год<select id="year"></select></label>
+        <label>Месяц<select id="month"></select></label>
+        <label>День<select id="day"></select></label>
+      </div>
+      <label>Номер поезда<input id="train" type="search" inputmode="numeric" placeholder="Все поезда"></label>
+      <label>Источник причины<select id="kind">
+        <option value="">Все записи</option><option value="guess">Прогноз модели</option>
+        <option value="fact">Известная причина</option><option value="empty">Недостаточно данных</option>
+        <option value="auto">Автоматическая запись</option>
+      </select></label>
+      <button type="button" class="btn ghost" id="reset">Сбросить</button>
+    </div>
+    <div class="ml-table" tabindex="0" role="region" aria-label="Записи об отменах">
+      <table role="table" aria-labelledby="archive-title" aria-describedby="risk-note">
+        <thead role="rowgroup"><tr role="row">
+          <th scope="col">Дата</th><th scope="col">Поезд</th><th scope="col">Станция</th>
+          <th scope="col">Отмена</th><th scope="col">Причина</th><th scope="col">Источник</th>
+          <th scope="col">Риск отмены</th>
+        </tr></thead>
+        <tbody role="rowgroup" id="rows"></tbody>
+      </table>
+    </div>
+    <p id="risk-note"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>Риск отмены рассчитан по расписанию рейса. Уверенность в причине модель оценивает отдельно.</p>
+  </section>
+
+    <div class="day-explain">[[ic:info:16]]<div id="period">Сравнение с известными причинами в текущей базе для подтверждённых отмен на станции. Для пропусков правильность подсказки неизвестна.</div></div>
+    <div class="ml-insights">
+      <section class="card full-method">
+        <header class="split"><h2>Как работает модель</h2><a class="btn" download="train.py" id="source">[[ic:download:16]]Код обучения (.py)</a></header>
+        <div class="ml-method">
+          <p>Причину предлагаем при подтверждённой отмене на станции, если причина отсутствует и уверенность модели достигла порога. Известные причины остаются без изменений.</p>
+          <p>Для оценки риска отмены учитываем месяц и день недели. У всех поездов на одну дату оценка одинаковая. В базу прогнозы не записываются.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="foot"><span id="coverage"></span><span>Фильтры не меняют результаты проверки модели</span></footer>
+</div>

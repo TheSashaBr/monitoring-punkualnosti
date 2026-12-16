@@ -1,0 +1,250 @@
+<sc-if value="{{ anyOpen }}"><button type="button" class="backdrop" aria-label="Закрыть список" onClick="{{ closeAll }}"></button></sc-if>
+<div class="controls day-controls" role="group" aria-label="Что показать">
+<div class="day-date">
+<button type="button" class="btn icon" aria-label="Предыдущий день" onClick="{{ prevDay }}" style="opacity:{{ prevDayOp }}">[[ic:chevron-left:18]]</button>
+<div class="ddwrap"><button type="button" class="btn" aria-expanded="{{ ddDate.exp }}" onClick="{{ ddDate.toggle }}">[[ic:calendar:16]]<span class="v">{{ dateHuman }}</span>[[ic:chevron-down:14]]</button>
+<sc-if value="{{ ddDate.open }}">
+<div class="pop cal">
+<div class="calyears" role="group" aria-label="Год">
+<sc-for list="{{ ddDate.years }}" as="y"><button type="button" class="yrc" onClick="{{ y.pick }}" style="background:{{ y.bg }}; font-weight:{{ y.fw }}">{{ y.label }}</button></sc-for></div>
+<div class="calhead"><button type="button" class="btn icon sm" aria-label="Предыдущий месяц" onClick="{{ ddDate.prevM }}" style="visibility:{{ ddDate.prevVis }}">[[ic:chevron-left:16]]</button><strong>{{ ddDate.month }}</strong><button type="button" class="btn icon sm" aria-label="Следующий месяц" onClick="{{ ddDate.nextM }}" style="visibility:{{ ddDate.nextVis }}">[[ic:chevron-right:16]]</button></div>
+<div class="calgrid wd"><span>пн</span><span>вт</span><span>ср</span><span>чт</span><span>пт</span><span>сб</span><span>вс</span></div>
+<div class="calgrid">
+<sc-for list="{{ ddDate.days }}" as="d"><span style="visibility:{{ d.vis }}"><button type="button" class="day" onClick="{{ d.pick }}" style="background:{{ d.bg }}; color:{{ d.color }}; font-weight:{{ d.fw }}">{{ d.label }}</button></span></sc-for></div><p class="calnote">Даты в архиве: {{ rangeDays }}.</p></div></sc-if></div>
+<button type="button" class="btn icon" aria-label="Следующий день" onClick="{{ nextDay }}" style="opacity:{{ nextDayOp }}">[[ic:chevron-right:18]]</button>
+</div>
+<button type="button" class="btn day-toggle" aria-controls="day-filters" aria-expanded="{{ filtersExpanded }}" onClick="{{ toggleFilters }}">[[ic:sliders-horizontal:16]]{{ filtersLabel }}</button>
+<div id="day-filters">
+<div class="ddwrap"><button type="button" class="btn" aria-expanded="{{ ddRoad.exp }}" onClick="{{ ddRoad.toggle }}" style="border-color:{{ ddRoad.border }}"><span class="k">Дорога</span><span class="v">{{ ddRoad.value }}</span>[[ic:chevron-down:14]]</button>
+<sc-if value="{{ ddRoad.open }}">
+<div class="pop" data-sk="pop" style="width:260px">
+<sc-for list="{{ ddRoad.options }}" as="o"><button type="button" class="opt" onClick="{{ o.pick }}" style="background:{{ o.bg }}; font-weight:{{ o.fw }}"><span>{{ o.label }}</span><span class="h">{{ o.hint }}</span></button></sc-for></div></sc-if></div>
+<div class="ddwrap"><button type="button" class="btn" aria-expanded="{{ ddSt.exp }}" onClick="{{ ddSt.toggle }}" style="border-color:{{ ddSt.border }}"><span class="k">Станция</span><span class="v">{{ ddSt.value }}</span>[[ic:chevron-down:14]]</button>
+<sc-if value="{{ ddSt.open }}">
+<div class="pop" data-sk="pop" style="width:300px">
+<div class="search"><input type="text" value="{{ ddSt.q }}" onChange="{{ ddSt.onQ }}" autoFocus="{{ true }}" aria-label="Поиск станции" placeholder="Начните вводить название"></div>
+<sc-for list="{{ ddSt.options }}" as="o"><button type="button" class="opt" onClick="{{ o.pick }}" style="background:{{ o.bg }}; font-weight:{{ o.fw }}"><span>{{ o.label }}</span><span class="h">{{ o.hint }}</span></button></sc-for>
+<sc-if value="{{ ddSt.hasMore }}">
+<div class="more">{{ ddSt.more }}</div></sc-if></div></sc-if></div>
+<div class="ddwrap"><button type="button" class="btn" aria-expanded="{{ ddCause.exp }}" onClick="{{ ddCause.toggle }}" style="border-color:{{ ddCause.border }}"><span class="k">Причина</span><span class="v">{{ ddCause.value }}</span>[[ic:chevron-down:14]]</button>
+<sc-if value="{{ ddCause.open }}">
+<div class="pop" data-sk="pop" style="width:290px">
+<sc-for list="{{ ddCause.options }}" as="o"><button type="button" class="opt" onClick="{{ o.pick }}" style="background:{{ o.bg }}; font-weight:{{ o.fw }}"><span>{{ o.label }}</span><span class="h">{{ o.hint }}</span></button></sc-for></div></sc-if></div>
+<sc-if value="{{ isDetail }}">
+<div class="ddwrap"><button type="button" class="btn" aria-expanded="{{ ddType.exp }}" onClick="{{ ddType.toggle }}" style="border-color:{{ ddType.border }}"><span class="k">Поезда</span><span class="v">{{ ddType.value }}</span>[[ic:chevron-down:14]]</button>
+<sc-if value="{{ ddType.open }}">
+<div class="pop" data-sk="pop" style="width:230px">
+<sc-for list="{{ ddType.options }}" as="o"><button type="button" class="opt" onClick="{{ o.pick }}" style="background:{{ o.bg }}; font-weight:{{ o.fw }}"><span>{{ o.label }}</span><span class="h">{{ o.hint }}</span></button></sc-for></div></sc-if></div>
+<div class="ddwrap"><button type="button" class="btn" aria-expanded="{{ ddCo.exp }}" onClick="{{ ddCo.toggle }}" style="border-color:{{ ddCo.border }}"><span class="k">Перевозчик</span><span class="v">{{ ddCo.value }}</span>[[ic:chevron-down:14]]</button>
+<sc-if value="{{ ddCo.open }}">
+<div class="pop" data-sk="pop" style="width:320px">
+<sc-for list="{{ ddCo.options }}" as="o"><button type="button" class="opt" onClick="{{ o.pick }}" style="background:{{ o.bg }}; font-weight:{{ o.fw }}"><span>{{ o.label }}</span><span class="h">{{ o.hint }}</span></button></sc-for></div></sc-if></div>
+<sc-for list="{{ chipsD }}" as="c"><button type="button" class="fchip" onClick="{{ c.clear }}" title="Убрать фильтр"><span>{{ c.label }}</span>[[ic:x:14]]</button></sc-for></sc-if>
+<sc-if value="{{ isSimple }}">
+<sc-for list="{{ chips }}" as="c"><button type="button" class="fchip" onClick="{{ c.clear }}" title="Убрать фильтр"><span>{{ c.label }}</span>[[ic:x:14]]</button></sc-for></sc-if>
+<sc-if value="{{ hasFilters }}"><button type="button" class="btn ghost" onClick="{{ reset }}">[[ic:rotate-ccw:16]]Сбросить</button></sc-if></div>
+<sc-if value="{{ hasFilters }}"><span class="day-selection">{{ filterSummary }}</span></sc-if>
+<div class="more-switch">
+<sc-if value="{{ isSimple }}"><button type="button" class="more-btn" onClick="{{ viewB.pick }}">Подробнее [[ic:arrow-right:18]]</button></sc-if>
+<sc-if value="{{ isDetail }}"><button type="button" class="more-btn back" onClick="{{ viewA.pick }}">[[ic:arrow-left:18]]К сводке</button></sc-if></div></div><main class="day-view">
+<section class="card day-overview" aria-label="Сводка за {{ dateHuman }}">
+<div class="day-metrics">
+<div class="day-metric">
+<h2>Вовремя по журналу</h2>
+<div class="reading"><strong>{{ displayPunctuality }}</strong><span>{{ k.otD1 }} {{ comparedTo }}</span></div>
+<p>{{ ti.otSub }}</p>
+<sc-if value="{{ isDetail }}"><p>{{ ti.otCmp }}</p>
+<sc-if value="{{ ti.hasOtX }}">
+<div class="t-x" data-tip="{{ ti.otXTip }}">{{ ti.otX }}</div></sc-if></sc-if>
+</div>
+<div class="day-metric">
+<h2>Отменено</h2>
+<div class="reading"><strong>{{ displayCancelled }}</strong><span>{{ k.cancD1 }} {{ comparedTo }}</span></div>
+<p>{{ ti.cancSub }}</p>
+<sc-if value="{{ isDetail }}"><p>{{ ti.cancCmp }}</p>
+<sc-if value="{{ ti.hasCancX }}">
+<div class="t-x" data-tip="{{ ti.cancXTip }}">{{ ti.cancX }}</div></sc-if></sc-if>
+</div>
+<div class="day-metric">
+<h2>Опоздания от {{ loMin }} мин</h2>
+<div class="reading"><strong>{{ ti.late }}</strong><span>{{ lateDelta }} {{ comparedTo }}</span></div>
+<p><span class="nw"><i class="dot crit"></i>{{ lg.crit }} · {{ ti.crit }}</span><span class="nw"><i class="dot minor"></i>{{ lg.minor }} · {{ ti.minor }}</span></p>
+<sc-if value="{{ isDetail }}"><p>{{ ti.lateCmp }}</p></sc-if>
+</div>
+<div class="day-metric outlook"><h2>Прогноз на {{ nextDate }}</h2>
+<div class="reading"><strong>{{ nextScore }}</strong></div><p>Вовремя по журналу</p></div></div>
+</section>
+<sc-if value="{{ isSimple }}">
+<div class="card graphs">
+<div class="plot-top"><h2 class="chart-name"></h2>
+<div class="seg chart-tabs" role="group" aria-label="График"><button type="button" aria-pressed="true" data-viz="0">Динамика</button><button type="button" aria-pressed="false" data-viz="1">Станции</button><button type="button" aria-pressed="false" data-viz="2">Дороги</button><button type="button" aria-pressed="false" data-viz="3">Причины</button></div></div>
+<div class="visual" >
+<div class="line-chart"></div>
+<div class="forecast-wrap">
+<details class="forecast-info"><summary>Как рассчитан прогноз [[ic:chevron-down:16]]</summary>
+<p>Прогноз строится от выбранной даты. Для каждого из семи дней берём среднюю долю записей вовремя за восемь предыдущих таких же дней недели. Нужны данные минимум за четыре недели. Дорога, станция, тип поезда и перевозчик учитываются так же, как в показателе «Вовремя по журналу».</p>
+<p class="test-error"></p>
+<div class="forecast-grid"></div></details></div></div>
+<div class="visual" hidden>
+<section class="card map-main" style="flex:6 1 460px">
+<header class="split">
+<div><h2>Сбои на станциях</h2><p>Одна точка — одна станция. Задержки показаны поверх отмен</p></div><button type="button" class="btn sm2" onClick="{{ openMap }}">[[ic:maximize-2:16]]Увеличить</button></header>
+<div class="mapbox"><svg viewBox="0 0 600 247" preserveAspectRatio="none" role="img" aria-label="Карта станций с опозданиями и отменами за выбранный день">
+<defs><pattern id="station-grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M0 48V0H48" stroke="var(--line)" stroke-width=".65" fill="none"></path></pattern></defs><rect width="600" height="247" fill="url(#station-grid)"></rect><path d="{{ map.pNone }}" class="m-none"></path><path d="{{ map.pOk }}" class="m-none"></path><path d="{{ map.pCancel }}" class="m-cancel"></path><path d="{{ map.pMinor }}" class="m-minor"></path><path d="{{ map.pCrit }}" class="m-crit"></path>
+<sc-for list="{{ featured }}" as="f"><circle cx="{{ f.x }}" cy="{{ f.y }}" r="9" stroke="var(--accent)" fill="none" stroke-width="1.5"></circle><g class="map-callout"><path d="{{ f.path }}" fill="none" stroke="var(--signal)" stroke-width=".8"></path><text x="{{ f.x1 }}" y="{{ f.y1 }}" text-anchor="{{ f.align }}">{{ f.label }}</text><text x="{{ f.x1 }}" y="{{ f.y2 }}" text-anchor="{{ f.align }}">{{ f.delay }}</text></g></sc-for></svg>
+<sc-for list="{{ map.labels }}" as="l"><span class="maplbl {{ l.hot }}" style="left:{{ l.left }}; top:{{ l.top }}; transform:{{ l.tf }}">{{ l.name }}</span></sc-for>
+<button type="button" class="mapzoom" aria-label="Увеличить карту" onClick="{{ openMap }}"></button></div>
+<div class="legend station-key"><b>Число станций</b><span><i class="dot crit"></i>Задержка {{ lg.crit }} · {{ map.cCrit }}</span><span><i class="dot minor"></i>{{ lg.minor }} · {{ map.cMinor }}</span><span><i class="dot cancel"></i>Только отмены · {{ map.cCancel }}</span></div>
+<sc-if value="{{ peak }}"><button type="button" class="link day-peak" onClick="{{ peak.pick }}">Максимальная задержка · {{ peak.station }} {{ peak.delay }} [[ic:chevron-right:16]]</button></sc-if>
+</section></div>
+<div class="visual" hidden>
+<section class="card" style="flex:4 1 320px">
+<header><h2>Пунктуальность по дорогам</h2><p>Доля вовремя по журналу, от меньшей к большей</p></header>
+<div class="{{ roadsCls }}" data-sk="roads">
+<sc-for list="{{ roadsV }}" as="r"><button type="button" class="row" onClick="{{ r.pick }}" title="{{ r.tip }}" style="background:{{ r.bg }}; font-weight:{{ r.fw }}"><span class="nm">{{ r.name }}</span><span class="track"><span class="fill" style="width:{{ r.w }}"></span></span><span class="num">{{ r.pct }}</span></button></sc-for></div>
+<sc-if value="{{ roadsHasMore }}"><button type="button" class="link" onClick="{{ toggleRoads }}">{{ roadsMore }}</button></sc-if>
+</section></div>
+<div class="visual" hidden>
+<section class="card" style="flex:3 1 280px">
+<header><h2>Причины всех отклонений</h2>
+<sc-if value="{{ hasCauseNote }}"><p>{{ causeNote }}</p></sc-if></header>
+<div class="list">
+<sc-for list="{{ causes }}" as="c"><button type="button" class="row c3" onClick="{{ c.pick }}" title="{{ c.full }}" style="background:{{ c.bg }}; font-weight:{{ c.fw }}"><span class="nm">{{ c.name }}</span><span class="track"><span class="fill mute" style="width:{{ c.w }}"></span></span><span class="num">{{ c.n }}</span></button></sc-for></div>
+<sc-if value="{{ noCauses }}"><p class="empty">За этот день причин не записано.</p></sc-if>
+
+</section></div></div>
+<section class="card day-log" style="flex:7 1 680px">
+<header class="split">
+<div><h2>Записи по станциям</h2><p>Один поезд может встречаться несколько раз</p></div>
+<div class="tools">
+<div class="seg" role="group"><button type="button" aria-pressed="{{ tabA.pressed }}" onClick="{{ tabA.pick }}" style="background:{{ tabA.bg }}; color:{{ tabA.color }}; font-weight:{{ tabA.fw }}">{{ tabA.label }}</button><button type="button" aria-pressed="{{ tabB.pressed }}" onClick="{{ tabB.pick }}" style="background:{{ tabB.bg }}; color:{{ tabB.color }}; font-weight:{{ tabB.fw }}">{{ tabB.label }}</button><button type="button" aria-pressed="{{ tabC.pressed }}" onClick="{{ tabC.pick }}" style="background:{{ tabC.bg }}; color:{{ tabC.color }}; font-weight:{{ tabC.fw }}">{{ tabC.label }}</button></div><span class="pager"><span>{{ pageLabel }}</span><button type="button" class="btn icon sm" aria-label="Предыдущая страница" onClick="{{ prevPage }}" style="opacity:{{ prevPageOp }}">[[ic:chevron-left:16]]</button><button type="button" class="btn icon sm" aria-label="Следующая страница" onClick="{{ nextPage }}" style="opacity:{{ nextPageOp }}">[[ic:chevron-right:16]]</button></span></div></header>
+<div class="day-records" data-sk="trips">
+<div class="record-line record-titles" aria-hidden="true"><span>Поезд</span><span>Станция</span><span class="railway">Дорога</span><span>План → факт</span><span>Отклонение</span><span>Причина</span><span></span></div>
+<sc-for list="{{ trips }}" as="t"><details>
+<summary class="record-line">
+<span class="record-id">№ {{ t.train }}</span>
+<span class="record-station">{{ t.station }}</span>
+<span class="railway">{{ t.road }}</span><span class="record-time" title="{{ t.event }}"><span>{{ t.plan }}</span> [[ic:arrow-right:16]] {{ t.fact }}</span>
+<span class="record-status">
+<sc-if value="{{ t.isCrit }}"><span class="chip crit">[[ic:octagon-alert:14]]{{ t.delay }}</span></sc-if>
+<sc-if value="{{ t.isMinor }}"><span class="chip minor">[[ic:triangle-alert:14]]{{ t.delay }}</span></sc-if>
+<sc-if value="{{ t.isCancel }}"><span class="chip cancel">[[ic:ban:14]]{{ t.cancelLabel }}</span></sc-if>
+<sc-if value="{{ t.isReg }}"><span class="chip cancel">[[ic:info:14]]Отклонение</span></sc-if></span>
+<span class="record-cause" title="{{ t.causeFull }}" style="color:{{ t.causeColor }}">{{ t.cause }}</span>
+<span class="record-toggle">[[ic:chevron-down:16]]</span>
+</summary>
+<div class="record-more"><span>{{ t.event }} · {{ t.road }} дорога</span><span>{{ t.company }}</span><span>{{ t.causeFull }}</span></div>
+</details></sc-for>
+<sc-if value="{{ noTrips }}"><p class="empty">По выбранным условиям таких поездов нет.</p></sc-if>
+</div>
+</section>
+<section class="card att">
+<div class="atth"><h2>Требует внимания</h2><span class="mut">{{ attSub }}</span></div>
+<sc-if value="{{ hasAtt }}">
+<div class="attl">
+<sc-for list="{{ attention }}" as="a"><button type="button" class="atti" data-tip="{{ a.tip }}" onClick="{{ a.pick }}"><i class="{{ a.dot }}"></i><span class="at"><span class="am">{{ a.main }}</span><span class="au">{{ a.usual }}</span></span>[[ic:chevron-right:16]]</button></sc-for></div></sc-if>
+<sc-if value="{{ noAtt }}"><p class="attok">[[ic:circle-check:16]]<span>{{ attNote }}</span></p></sc-if>
+</section>
+<div class="day-explain">[[ic:info:16]]<div>{{ overlapNote }}<sc-if value="{{ scopeNote }}"><p>{{ scopeNote }}</p></sc-if></div><button type="button" class="link" onClick="{{ openMethod }}">Методика</button></div>
+</sc-if>
+<sc-if value="{{ isDetail }}">
+<div class="scene">
+<section class="card time-chart">
+<header class="split"><h2>Сбои по часам</h2><p>Выберите час по расписанию</p></header>
+<div class="hist">
+<sc-for list="{{ bins }}" as="h"><button type="button" aria-pressed="{{ h.active }}" aria-label="{{ h.tip }}" title="{{ h.tip }}" onClick="{{ h.pick }}" class="{{ h.cls }}"><b>{{ h.total }}</b><i class="s-crit" style="height:{{ h.high }}"></i><i class="s-minor" style="height:{{ h.low }}"></i><i class="s-cancel" style="height:{{ h.cancel }}"></i><small>{{ h.hr }}</small></button></sc-for></div>
+<div class="legend"><span><i class="sq cancel"></i>Отмены · {{ k.canc }}</span><span><i class="sq crit"></i>{{ lg.crit }} · {{ ti.crit }}</span><span><i class="sq minor"></i>{{ lg.minor }} · {{ ti.minor }}</span></div>
+</section>
+<section class="card inspector" aria-live="polite">
+ <div class="inspect-top"><h2>{{ inspect.label }}</h2>
+<div class="flip"><button type="button" class="btn icon sm" aria-label="Предыдущий интервал" onClick="{{ inspect.prev }}">[[ic:chevron-left:16]]</button><button type="button" class="btn icon sm" aria-label="Следующий интервал" onClick="{{ inspect.next }}">[[ic:chevron-right:16]]</button></div></div>
+ <div class="focus-num">{{ inspect.value }} <span>{{ inspect.base }}</span></div><p>{{ inspect.desc }}</p>
+ <div class="inspect-list">
+<sc-for list="{{ inspect.items }}" as="u">
+<div><span>{{ u.label }}</span><b>{{ u.value }}</b></div></sc-for></div>
+ <p>{{ inspect.note }}</p>
+</section></div>
+<section class="card drill">
+<div class="drill-top"><h2>{{ panelTitle }}</h2>
+<div class="seg" role="group" aria-label="Детализация">
+<sc-for list="{{ panels }}" as="u"><button type="button" aria-pressed="{{ u.on }}" onClick="{{ u.pick }}">{{ u.name }}</button></sc-for></div></div>
+<sc-if value="{{ show0 }}">
+<section class="card inner">
+<div class="hour-list" data-sk="events-{{ inspect.label }}">
+<div class="hour-line hour-head"><span>План</span><span>Поезд</span><span>Станция</span><span>Событие</span><span>Причина</span><span>Отклонение</span></div>
+<sc-for list="{{ hourEvents }}" as="ev">
+<div class="hour-line"><span>{{ ev.time }}</span><b>№ {{ ev.train }}</b><span>{{ ev.station }}</span><span>{{ ev.kind }}</span><span>{{ ev.reason }}</span><b class="{{ ev.cls }}">{{ ev.status }}</b></div></sc-for>
+<sc-if value="{{ emptyHour }}">
+<div class="empty">В выбранный час нет отмен или опозданий от {{ loMin }} минут</div></sc-if></div>
+</section></sc-if>
+<sc-if value="{{ show1 }}">
+<section class="card inner" style="flex:1 1 380px">
+<header><h2>Станции, где сбоев больше всего</h2><p>Нажмите на станцию, чтобы оставить только её.</p></header>
+<div class="list">
+<sc-for list="{{ stations }}" as="s"><button type="button" class="row c3s" onClick="{{ s.pick }}" data-tip="{{ s.tip }}" style="background:{{ s.bg }}; font-weight:{{ s.fw }}"><span class="nm">{{ s.name }} <em>{{ s.road }}</em></span><span class="stack"><i class="s-crit" style="width:{{ s.wC }}; display:{{ s.dC }}"></i><i class="s-minor" style="width:{{ s.wM }}; display:{{ s.dM }}"></i><i class="s-cancel" style="width:{{ s.wX }}; display:{{ s.dX }}"></i></span><span class="num">{{ s.total }}</span></button></sc-for></div>
+<sc-if value="{{ noStations }}"><p class="empty">Сбоев по выбранным условиям нет.</p></sc-if>
+<div class="legend"><span><i class="sq crit"></i>сильное опоздание</span><span><i class="sq minor"></i>небольшое</span><span><i class="sq cancel"></i>отмена</span></div>
+</section></sc-if>
+<sc-if value="{{ show2 }}">
+<section class="card inner" style="flex:1 1 380px">
+<header><h2>Насколько опаздывали</h2><p>{{ ladderSub }}</p></header>
+<div class="list">
+<sc-for list="{{ ladder }}" as="l">
+<div class="row c4n" data-tip="{{ l.tip }}"><span class="nm">{{ l.name }}</span><span class="track"><span class="fill" style="width:{{ l.w }}; background:{{ l.color }}"></span></span><span class="num">{{ l.n }}</span><span class="avg mut">{{ l.pct }}</span></div></sc-for></div>
+<p class="note" data-tip="{{ sevTip }}">{{ ladderNote }}</p>
+</section></sc-if>
+<sc-if value="{{ show3 }}">
+<section class="card inner" style="flex:1 1 380px">
+<header><h2>Последние 14 дней</h2><p>Доля рейсов вовремя, %. Нажмите на день, чтобы открыть его.</p></header>
+<div class="chart">
+<div class="plot sm">
+<sc-for list="{{ trend.ticks }}" as="t">
+<div class="tick" style="top:{{ t.top }}"><span>{{ t.label }}</span></div></sc-for>
+<svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Доля рейсов вовремя за 14 дней"><path d="{{ trend.band }}" class="nband"></path><polyline points="{{ trend.pts }}" class="l-road thin"></polyline></svg>
+<sc-for list="{{ trend.days }}" as="d"><button type="button" class="strip" data-tip="{{ d.tip }}" aria-label="{{ d.tip }}" onClick="{{ d.pick }}" style="left:{{ d.sl }}; width:{{ d.sw }}"><span class="{{ d.cls }}" style="top:{{ d.top }}; display:{{ d.dd }}"></span></button></sc-for>
+</div>
+<div class="xax sm">
+<sc-for list="{{ trend.xl }}" as="x"><span class="wk" style="left:{{ x.left }}">{{ x.label }}</span></sc-for></div></div>
+<div class="legend"><span><i class="ln"></i>доля вовремя</span><span><i class="bsw"></i>обычно в этот день недели</span></div>
+<p class="note">{{ trendNote }}</p>
+</section></sc-if>
+<sc-if value="{{ show4 }}">
+<section class="card inner" style="flex:1 1 380px">
+<header><h2>Пунктуальность по типам поездов</h2><p>Доля рейсов вовремя. Выберите тип поезда, чтобы посмотреть его рейсы.</p></header>
+<div class="list">
+<sc-for list="{{ types }}" as="c"><button type="button" class="row c4t" onClick="{{ c.pick }}" data-tip="{{ c.tip }}" style="background:{{ c.bg }}; font-weight:{{ c.fw }}"><span class="nm">{{ c.name }}</span><span class="track"><span class="fill" style="width:{{ c.w }}"></span></span><span class="num">{{ c.pct }}</span><span class="avg mut">{{ c.sub }}</span></button></sc-for></div>
+<h3>Отправление и прибытие</h3>
+<div class="list">
+<sc-for list="{{ kinds }}" as="c">
+<div class="row c4t" data-tip="{{ c.tip }}"><span class="nm">{{ c.name }}</span><span class="track"><span class="fill" style="width:{{ c.w }}"></span></span><span class="num">{{ c.pct }}</span><span class="avg mut">{{ c.sub }}</span></div></sc-for></div>
+</section></sc-if>
+<sc-if value="{{ show5 }}">
+<section class="card inner" style="flex:1 1 380px">
+<header><h2>Перевозчики за день</h2><p>Выберите перевозчика, чтобы посмотреть его рейсы. Рядом с названием указана доля рейсов вовремя.</p></header>
+<div class="list">
+<sc-for list="{{ coDay }}" as="c"><button type="button" class="row c4k" onClick="{{ c.pick }}" data-tip="{{ c.tip }}" style="background:{{ c.bg }}; font-weight:{{ c.fw }}"><span class="nm">{{ c.name }}</span><span class="track"><span class="fill" style="width:{{ c.w }}"></span></span><span class="num">{{ c.pct }}</span><span class="avg mut">{{ c.sub }}</span></button></sc-for></div>
+<sc-if value="{{ noCoDay }}"><p class="empty">По выбранным условиям рейсов нет.</p></sc-if>
+</section></sc-if>
+</section>
+<div class="day-explain">[[ic:info:16]]<div>{{ overlapNote }}<sc-if value="{{ scopeNote }}"><p>{{ scopeNote }}</p></sc-if></div><button type="button" class="link" onClick="{{ openMethod }}">Методика</button></div>
+<section class="card att">
+<div class="atth"><h2>Требует внимания</h2><span class="mut">{{ attSub }}</span></div>
+<sc-if value="{{ hasAtt }}">
+<div class="attl">
+<sc-for list="{{ attention }}" as="a"><button type="button" class="atti" data-tip="{{ a.tip }}" onClick="{{ a.pick }}"><i class="{{ a.dot }}"></i><span class="at"><span class="am">{{ a.main }}</span><span class="au">{{ a.usual }}</span></span>[[ic:chevron-right:16]]</button></sc-for></div></sc-if>
+<sc-if value="{{ noAtt }}"><p class="attok">[[ic:circle-check:16]]<span>{{ attNote }}</span></p></sc-if>
+</section>
+</sc-if></main><footer class="foot"><span>{{ dataLine }}</span><button type="button" class="link" onClick="{{ openMethod }}">[[ic:info:15]]Как считаются показатели</button></footer>
+<sc-if value="{{ mapOpen }}">
+<div class="modal" role="dialog" aria-modal="true" aria-label="Карта станций">
+<button type="button" class="modal-bg" aria-label="Закрыть карту" onClick="{{ closeMap }}"></button>
+<div class="modal-box">
+<header class="split">
+<div><h2>Где были опоздания и отмены: {{ dateHuman }}</h2><p>Наведите на цветную точку, чтобы увидеть станцию. Нажмите — и останутся только её поезда.</p></div>
+<button type="button" class="btn" autoFocus="{{ true }}" onClick="{{ closeMap }}">[[ic:x:16]]Закрыть</button></header>
+<div class="mapscroll">
+<div class="mapbox big"><svg viewBox="0 0 600 247" preserveAspectRatio="none" aria-hidden="true"><path d="{{ map.pNoneB }}" class="m-none"></path><path d="{{ map.pOkB }}" class="m-none"></path></svg>
+<sc-for list="{{ map.bigPts }}" as="p"><button type="button" class="mpt {{ p.cls }}" data-tip="{{ p.tip }}" aria-label="{{ p.tip }}" onClick="{{ p.pick }}" style="left:{{ p.left }}; top:{{ p.top }}"></button></sc-for>
+<sc-for list="{{ map.bigLabels }}" as="l"><span class="maplbl" style="left:{{ l.left }}; top:{{ l.top }}; transform:{{ l.tf }}">{{ l.name }}</span></sc-for></div></div>
+<div class="legend station-key"><b>Число станций</b><span><i class="dot crit"></i>Задержка {{ lg.crit }} · {{ map.cCrit }}</span><span><i class="dot minor"></i>{{ lg.minor }} · {{ map.cMinor }}</span><span><i class="dot cancel"></i>Только отмены · {{ map.cCancel }}</span><span><i class="dot none"></i>станция без сбоев</span></div>
+</div></div></sc-if>
